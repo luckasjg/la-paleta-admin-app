@@ -2,16 +2,34 @@ import { EUR_PER_USD } from '@/lib/useExchangeRate';
 
 export const vesToUsd = (ves, eurVes) => (eurVes > 0 ? (ves || 0) / eurVes / EUR_PER_USD : 0);
 
+const DEFAULT_VES_METHODS = new Set([
+  'efectivo_ves',
+  'pago_movil',
+  'pago_movil_b',
+  'punto_venta',
+  'punto_de_venta_a',
+  'punto_de_venta_b',
+]);
+
 /**
  * Realidad de la gaveta por moneda física.
  * cashUsd: divisas en USD base · cashVes: bolívares nativos
  * digitalUsd: USD base (Binance, Zelle…) · digitalVes: bolívares nativos (pago móvil, punto…)
  */
-export function computeCurrencyBreakdown({ register, sales = [], abonos = [], eurVes }) {
+export function computeCurrencyBreakdown({ register, sales = [], abonos = [], eurVes, paymentMethods = [] }) {
   let cashUsd = register?.opening_cash_usd || 0;
   let cashVes = register?.opening_cash_ves || 0;
   let digitalUsd = 0;
   let digitalVes = 0;
+
+  const methodCurrency = {};
+  (paymentMethods || []).forEach(m => {
+    if (m?.value && m?.currency) methodCurrency[m.value] = m.currency;
+  });
+  const isVesMethod = (method, explicitCurrency) =>
+    explicitCurrency === 'VES'
+    || methodCurrency[method] === 'VES'
+    || DEFAULT_VES_METHODS.has(method);
 
   sales.filter(s => s.status !== 'voided').forEach(s => {
     const pays = s.payments || [];
@@ -19,11 +37,15 @@ export function computeCurrencyBreakdown({ register, sales = [], abonos = [], eu
       cashUsd += s.cash_amount || 0;
       digitalUsd += s.digital_amount || 0;
     }
+    const saleRate = s.exchange_rate_eur_ves || s.exchange_rate || eurVes || 0;
     pays.forEach(p => {
       const usd = p.amount_usd_equivalent || 0;
-      if (p.method === 'efectivo_ves') cashVes += p.amount_ves || 0;
+      const vesAmt = (p.amount_ves || 0) > 0
+        ? p.amount_ves
+        : (saleRate > 0 ? usd * EUR_PER_USD * saleRate : 0);
+      if (p.method === 'efectivo_ves') cashVes += vesAmt;
       else if (p.method === 'efectivo_usd' || p.method === 'efectivo') cashUsd += usd;
-      else if ((p.amount_ves || 0) > 0) digitalVes += p.amount_ves;
+      else if ((p.amount_ves || 0) > 0 || isVesMethod(p.method)) digitalVes += vesAmt;
       else digitalUsd += usd;
     });
     const tramos = s.change_breakdown?.length
@@ -40,9 +62,13 @@ export function computeCurrencyBreakdown({ register, sales = [], abonos = [], eu
 
   abonos.forEach(a => {
     const usd = a.amount_usd_equivalent || 0;
-    if (a.method === 'efectivo_ves') cashVes += a.amount_native || 0;
-    else if (a.method === 'efectivo_usd') cashUsd += usd;
-    else if (a.currency === 'VES') digitalVes += a.amount_native || 0;
+    const abonoRate = a.exchange_rate || eurVes || 0;
+    const vesAmt = a.currency === 'VES'
+      ? (a.amount_native || 0)
+      : (abonoRate > 0 ? usd * EUR_PER_USD * abonoRate : 0);
+    if (a.method === 'efectivo_ves') cashVes += vesAmt;
+    else if (a.method === 'efectivo_usd' || a.method === 'efectivo') cashUsd += usd;
+    else if (isVesMethod(a.method, a.currency)) digitalVes += vesAmt;
     else digitalUsd += usd;
   });
 

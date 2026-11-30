@@ -35,8 +35,9 @@ import { getPendingAuditRegisters } from '@/lib/pendingAudits';
 import PendingAuditsBanner from '@/components/cashregister/PendingAuditsBanner';
 import RefundsSessionCard from '@/components/cashregister/RefundsSessionCard';
 import AbonosSessionCard from '@/components/cashregister/AbonosSessionCard';
-import { CASH_METHODS } from '@/lib/receivables';
 import { isCreditSale, creditSummary } from '@/lib/creditSales';
+import { getAbonosForRegister, isCashMethod } from '@/lib/closingAudit';
+import { usePaymentMethods } from '@/lib/usePaymentMethods';
 import CashDrawerCard from '@/components/cashregister/CashDrawerCard';
 import { buildCashDrawerMovements, digitalChangeUsd } from '@/lib/cashDrawerMovements';
 import { computeCurrencyBreakdown, vesToUsd } from '@/lib/cashCurrencyBreakdown';
@@ -58,6 +59,7 @@ export default function CashRegister() {
   const [auditingRegister, setAuditingRegister] = useState(null);
   const qc = useQueryClient();
   const { rate } = useExchangeRate();
+  const { methods: paymentMethods } = usePaymentMethods();
 
   const { data: sales = [] } = useQuery({
     queryKey: ['sales'],
@@ -189,9 +191,13 @@ export default function CashRegister() {
     [registers, audits]
   );
 
-  const sessionAbonos = openRegister?.id ? abonos.filter(a => a.cash_register_id === openRegister.id) : [];
-  const abonoCash = sessionAbonos.filter(a => CASH_METHODS.includes(a.method)).reduce((s, a) => s + (a.amount_usd_equivalent || 0), 0);
-  const abonoDigital = sessionAbonos.filter(a => !CASH_METHODS.includes(a.method)).reduce((s, a) => s + (a.amount_usd_equivalent || 0), 0);
+  const sessionAbonos = useMemo(
+    () => (openRegister ? getAbonosForRegister(openRegister, abonos, registers) : []),
+    [openRegister, abonos, registers]
+  );
+  const abonoCash = sessionAbonos.filter(a => isCashMethod(a.method)).reduce((s, a) => s + (a.amount_usd_equivalent || 0), 0);
+  const abonoDigital = sessionAbonos.filter(a => !isCashMethod(a.method)).reduce((s, a) => s + (a.amount_usd_equivalent || 0), 0);
+  const abonosTotal = abonoCash + abonoDigital;
   const systemCash = openSales.reduce((sum, s) => sum + (s.cash_amount || 0), 0) + abonoCash;
   const systemDigital = openSales.reduce((sum, s) => sum + (s.digital_amount || 0), 0) + abonoDigital;
   const credit = creditSummary(openSales);
@@ -201,7 +207,7 @@ export default function CashRegister() {
     + (rate > 0 ? (openRegister?.opening_cash_ves || 0) / rate / EUR_PER_USD : 0);
   const cashChangeUsd = openSales.reduce((sum, s) => sum + saleCashChangeUsd(s), 0);
   const expectedCash = systemCash + openingUsd - cashChangeUsd;
-  const breakdown = computeCurrencyBreakdown({ register: openRegister, sales: openSales, abonos: sessionAbonos, eurVes: rate });
+  const breakdown = computeCurrencyBreakdown({ register: openRegister, sales: openSales, abonos: sessionAbonos, eurVes: rate, paymentMethods });
   const diffUsd = declaredCash - breakdown.cashUsd;
   const diffVes = declaredVes - breakdown.cashVes;
   const declaredTotal = declaredCash + vesToUsd(declaredVes, rate);
@@ -355,6 +361,7 @@ export default function CashRegister() {
       shift: openRegister?.shift || shift,
       operator: openRegister?.staff_name || openRegister?.operator || '—',
       sales: openSales,
+      abonos: sessionAbonos,
       register: openRegister || null,
       refunds: getRefundsForRegister(openRegister),
     });
@@ -368,6 +375,7 @@ export default function CashRegister() {
       shift: register.shift,
       operator: register.staff_name || register.operator || '—',
       sales: regSales,
+      abonos: getAbonosForRegister(register, abonos, registers),
       register,
       refunds: getRefundsForRegister(register),
     });
@@ -593,6 +601,7 @@ export default function CashRegister() {
       <ClosingDetailDialog
         register={viewingRegister}
         sales={viewingRegister ? getSalesForRegister(viewingRegister) : []}
+        abonos={viewingRegister ? getAbonosForRegister(viewingRegister, abonos, registers) : []}
         open={!!viewingRegister}
         onOpenChange={(v) => { if (!v) setViewingRegister(null); }}
       />
@@ -603,6 +612,7 @@ export default function CashRegister() {
           shift={printContext.shift}
           operator={printContext.operator}
           sales={printContext.sales}
+          abonos={printContext.abonos || []}
           supplies={supplies}
           register={printContext.register}
           refunds={printContext.refunds || []}
@@ -621,6 +631,9 @@ export default function CashRegister() {
                 <div><span className="text-muted-foreground">Transacciones:</span> <span className="font-semibold">{openSales.length}</span></div>
                 <div><span className="text-muted-foreground">Cobros efectivo:</span> <span className="font-semibold">${systemCash.toFixed(2)}</span></div>
                 <div><span className="text-muted-foreground">Digital:</span> <span className="font-semibold">${systemDigital.toFixed(2)}</span></div>
+                {sessionAbonos.length > 0 && (
+                  <div className="col-span-2 text-emerald-700"><span>Abonos CxC recibidos:</span> <span className="font-semibold">${abonosTotal.toFixed(2)} ({sessionAbonos.length})</span></div>
+                )}
                 {credit.count > 0 && (
                   <div className="col-span-2 text-amber-700"><span>Crédito (pendiente de cobro):</span> <span className="font-semibold">${credit.total.toFixed(2)} ({credit.count})</span></div>
                 )}

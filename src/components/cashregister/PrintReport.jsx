@@ -2,34 +2,24 @@ import React from 'react';
 import moment from 'moment';
 import { isCreditSale, creditSummary } from '@/lib/creditSales';
 import { fmtUsd, fmtBs, signed } from '@/lib/cashCurrencyBreakdown';
-
-const PAYMENT_LABELS = {
-  efectivo: 'Efectivo',
-  efectivo_usd: 'Efectivo USD',
-  efectivo_ves: 'Efectivo VES',
-  pago_movil: 'Pago Móvil',
-  punto_venta: 'Tarjeta',
-  zelle: 'Zelle',
-  mixto: 'Mixto',
-};
+import { usePaymentMethods } from '@/lib/usePaymentMethods';
+import { buildPaymentLabelMap, formatPaymentLabel, computeClosingMethodAudit } from '@/lib/closingAudit';
 
 const refundMoney = (r) => (r.currency === 'VES'
   ? `Bs. ${(r.amount_native || 0).toFixed(2)}`
   : `$${(r.amount_native || 0).toFixed(2)}`);
 
-export default function PrintReport({ date, shift, operator, sales: rawSales = [], supplies = [], register = null, refunds = [] }) {
+export default function PrintReport({ date, shift, operator, sales: rawSales = [], abonos = [], supplies = [], register = null, refunds = [] }) {
+  const { methods: paymentMethods } = usePaymentMethods();
+  const labelMap = buildPaymentLabelMap(paymentMethods);
+
   // Excluir ventas anuladas de todos los totales del reporte impreso
   const sales = rawSales.filter(s => s.status !== 'voided');
   const credit = creditSummary(sales);
   const total = sales.filter(v => !isCreditSale(v)).reduce((s, v) => s + (v.total || 0), 0);
-  const cashTotal = sales.reduce((s, v) => s + (v.cash_amount || 0), 0);
-  const digitalTotal = sales.reduce((s, v) => s + (v.digital_amount || 0), 0);
-
-  const byMethod = {};
-  sales.forEach(s => {
-    const m = s.payment_method || 'mixto';
-    byMethod[m] = (byMethod[m] || 0) + (s.total || 0);
-  });
+  const audit = computeClosingMethodAudit(sales, abonos);
+  const cashTotal = audit.cashInTotal;
+  const digitalTotal = audit.digitalTotal;
 
   const courtesyCount = sales.reduce((acc, s) =>
     acc + (s.items || []).filter(i => i.is_courtesy).reduce((a, i) => a + (i.quantity || 1), 0), 0);
@@ -86,11 +76,16 @@ export default function PrintReport({ date, shift, operator, sales: rawSales = [
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span>Total Ventas:</span><span><strong>${total.toFixed(2)}</strong></span>
         </div>
+        {audit.abonosTotal > 0 && (
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <span>Abonos CxC ({abonos.length}):</span><span><strong>${audit.abonosTotal.toFixed(2)}</strong></span>
+          </div>
+        )}
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span>Nº Transacciones:</span><span>{sales.length}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span>Efectivo (sistema):</span><span>${cashTotal.toFixed(2)}</span>
+          <span>Efectivo (sistema):</span><span>${(register?.system_cash ?? cashTotal).toFixed(2)}</span>
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <span>Digital:</span><span>${digitalTotal.toFixed(2)}</span>
@@ -131,12 +126,34 @@ export default function PrintReport({ date, shift, operator, sales: rawSales = [
 
       <hr style={{ borderTop: '1px dashed black', margin: '8px 0' }} />
 
-      <h2 style={{ fontSize: 13, fontWeight: 'bold', margin: '8px 0' }}>VENTAS POR MÉTODO</h2>
-      {Object.entries(byMethod).map(([m, amt]) => (
-        <div key={m} style={{ display: 'flex', justifyContent: 'space-between' }}>
-          <span>{PAYMENT_LABELS[m] || m}:</span><span>${amt.toFixed(2)}</span>
+      <h2 style={{ fontSize: 13, fontWeight: 'bold', margin: '8px 0' }}>
+        VENTAS POR MÉTODO{audit.abonosTotal > 0 ? ' (INCLUYE ABONOS CXC)' : ''}
+      </h2>
+      {audit.entries.map((e) => (
+        <div key={e.method} style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <span>{formatPaymentLabel(e.method, labelMap)}:</span><span>${e.totalAmount.toFixed(2)}</span>
         </div>
       ))}
+
+      {abonos.length > 0 && (
+        <>
+          <hr style={{ borderTop: '1px dashed black', margin: '8px 0' }} />
+          <h2 style={{ fontSize: 13, fontWeight: 'bold', margin: '8px 0' }}>
+            ABONOS A CUENTAS POR COBRAR ({abonos.length})
+          </h2>
+          {abonos.map((a, i) => (
+            <div key={a.id || i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 3 }}>
+              <span>
+                {moment(a.payment_date || a.created_date).format('HH:mm')} — {a.customer_name || 'Cliente'} ({formatPaymentLabel(a.method, labelMap)})
+              </span>
+              <span>${(a.amount_usd_equivalent || 0).toFixed(2)}</span>
+            </div>
+          ))}
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold', marginTop: 4 }}>
+            <span>Total Abonos CxC:</span><span>${audit.abonosTotal.toFixed(2)}</span>
+          </div>
+        </>
+      )}
 
       {courtesyCount > 0 && (
         <>
@@ -203,7 +220,7 @@ export default function PrintReport({ date, shift, operator, sales: rawSales = [
       {sales.map((sale, si) => (
         <div key={sale.id || si} className="sale-row" style={{ marginBottom: 8 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 'bold' }}>
-            <span>#{si + 1} {moment(sale.sale_date).format('HH:mm')} — {isCreditSale(sale) ? '[CRÉDITO] ' : ''}{PAYMENT_LABELS[sale.payment_method] || sale.payment_method}</span>
+            <span>#{si + 1} {moment(sale.sale_date).format('HH:mm')} — {isCreditSale(sale) ? '[CRÉDITO] ' : ''}{formatPaymentLabel(sale.payment_method, labelMap)}</span>
             <span>${sale.total?.toFixed(2)}</span>
           </div>
           {(sale.items || []).map((item, ii) => {
