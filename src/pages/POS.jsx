@@ -311,6 +311,7 @@ export default function POS() {
         recipe_id: product.recipe_id,
         utensil_supply_id: product.utensil_supply_id || '',
         linked_supplies: Array.isArray(product.linked_supplies) ? product.linked_supplies : [],
+        source_location: product.source_location === 'warehouse' ? 'warehouse' : 'production',
         grams: product.grams_per_serving || 0,
         quantity: 1,
         unit_price: product.price,
@@ -384,6 +385,7 @@ export default function POS() {
         pending_dispatch: true,
         utensil_supply_id: product.utensil_supply_id || '',
         linked_supplies: Array.isArray(product.linked_supplies) ? product.linked_supplies : [],
+        source_location: product.source_location === 'warehouse' ? 'warehouse' : 'production',
         grams: product.grams_per_serving || 80,
         quantity: 1,
         base_price: product.price,
@@ -502,6 +504,7 @@ export default function POS() {
       tray_id: chosen[0].tray_id,
       utensil_supply_id: product.utensil_supply_id || '',
       linked_supplies: Array.isArray(product.linked_supplies) ? product.linked_supplies : [],
+      source_location: product.source_location === 'warehouse' ? 'warehouse' : 'production',
       grams: targetGrams,
       quantity: 1,
       base_price: product.price,
@@ -627,19 +630,25 @@ export default function POS() {
       //           (2) linked_supplies del producto (múltiples insumos/utensilios),
       //           (3) utensil_supply_id legacy (sólo si no hay linked_supplies).
       // Una sola actualización por insumo evita sobrescrituras.
-      const supplyDemand = {}; // supply_id -> cantidad total a descontar
-      const addDemand = (supplyId, qty) => {
+      const supplyDemand = {}; // supply_id -> { production: cantidad, warehouse: cantidad }
+      const addDemand = (supplyId, qty, loc = sourceLocation) => {
         if (!supplyId || !(qty > 0)) return;
-        supplyDemand[supplyId] = (supplyDemand[supplyId] || 0) + qty;
+        const targetLoc = loc === 'warehouse' ? 'warehouse' : 'production';
+        if (!supplyDemand[supplyId]) supplyDemand[supplyId] = { production: 0, warehouse: 0 };
+        supplyDemand[supplyId][targetLoc] += qty;
       };
 
       for (const item of cart) {
+        const itemLoc = item.source_location
+          || products.find(p => p.id === item.product_id)?.source_location
+          || sourceLocation;
+
         // (1) Recetas (café/merengada)
         if ((item.category === 'cafe' || item.category === 'merengada') && item.recipe_id) {
           const recipe = recipes.find(r => r.id === item.recipe_id);
           if (recipe) {
             for (const ing of (recipe.ingredients || [])) {
-              addDemand(ing.supply_id, (ing.quantity || 0) * item.quantity);
+              addDemand(ing.supply_id, (ing.quantity || 0) * item.quantity, itemLoc);
             }
           }
         }
@@ -650,13 +659,13 @@ export default function POS() {
           for (const ls of linked) {
             // Si el cajero eligió "taza" (cerámica), no descontamos utensilios desechables.
             if (item.vessel === 'taza' && ls.type === 'utensilio') continue;
-            addDemand(ls.supply_id, (ls.quantity || 0) * item.quantity);
+            addDemand(ls.supply_id, (ls.quantity || 0) * item.quantity, itemLoc);
           }
         } else if (item.utensil_supply_id) {
           // (3) Fallback legacy: utensil_supply_id (1 unidad por venta).
           // En modo "taza" tampoco descontamos el utensilio legacy.
           if (item.vessel !== 'taza') {
-            addDemand(item.utensil_supply_id, item.quantity);
+            addDemand(item.utensil_supply_id, item.quantity, itemLoc);
           }
         }
       }
@@ -666,21 +675,33 @@ export default function POS() {
       const saleItems = pricedCart.map(i => {
         if (!hasToppings(i) || i.pending_toppings) return i;
         const r = deductToppings(i, products, supplies);
-        r.lines.forEach(l => addDemand(l.supply_id, l.quantity));
+        r.lines.forEach(l => addDemand(l.supply_id, l.quantity, l.location));
         return r.item;
       });
 
-      // Aplicar descuentos UNA sola vez por insumo desde la ubicación de origen elegida.
-      for (const [supplyId, qtyToDeduct] of Object.entries(supplyDemand)) {
+      // Aplicar descuentos UNA sola vez por insumo desde la ubicación configurada en cada producto.
+      for (const [supplyId, byLoc] of Object.entries(supplyDemand)) {
         const supply = supplies.find(s => s.id === supplyId);
         if (!supply || supply.is_infinite) continue;
-        // Limitamos al disponible en la ubicación para no dejar negativos.
-        const avail = getStockAt(supply, sourceLocation);
-        const effective = Math.min(avail, qtyToDeduct);
-        await base44.entities.Supply.update(
-          supplyId,
-          buildStockDelta(supply, sourceLocation, -effective)
-        );
+        let working = {
+          ...supply,
+          stock_warehouse: getStockAt(supply, 'warehouse'),
+          stock_production: getStockAt(supply, 'production'),
+        };
+        let payload = null;
+        for (const loc of ['production', 'warehouse']) {
+          const qtyToDeduct = byLoc[loc] || 0;
+          if (!(qtyToDeduct > 0)) continue;
+          // Limitamos al disponible en la ubicación para no dejar negativos.
+          const avail = getStockAt(working, loc);
+          const effective = Math.min(avail, qtyToDeduct);
+          if (!(effective > 0)) continue;
+          payload = buildStockDelta(working, loc, -effective);
+          working = { ...working, ...payload };
+        }
+        if (payload) {
+          await base44.entities.Supply.update(supplyId, payload);
+        }
       }
 
       // Derive legacy summary fields for backwards compatibility with reports/cash register

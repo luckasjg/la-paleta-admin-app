@@ -33,6 +33,7 @@ export function buildCartFromOrder(order, products) {
       recipe_id: p.recipe_id,
       utensil_supply_id: p.utensil_supply_id || '',
       linked_supplies: Array.isArray(p.linked_supplies) ? p.linked_supplies : [],
+      source_location: p.source_location === 'warehouse' ? 'warehouse' : 'production',
       flavor: it.flavor || flavors.map((f) => f.recipe_name).join(' + '),
       flavors,
       ...(Array.isArray(it.unit_flavors) ? { unit_flavors: it.unit_flavors } : {}),

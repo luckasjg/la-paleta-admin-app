@@ -39,6 +39,10 @@
               }
             }
           },
+          "source_location": {
+            "type": "string",
+            "description": "Ubicaci\u00f3n de inventario desde donde se descontaron los insumos de este producto"
+          },
           "flavor": {
             "type": "string"
           },

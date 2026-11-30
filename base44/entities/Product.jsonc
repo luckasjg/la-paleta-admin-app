@@ -57,6 +57,15 @@
         }
       }
     },
+    "source_location": {
+      "type": "string",
+      "enum": [
+        "production",
+        "warehouse"
+      ],
+      "default": "production",
+      "description": "Ubicaci\u00f3n de inventario desde donde se descuentan los insumos y recetas al vender este producto"
+    },
     "vessel_optional": {
       "type": "boolean",
       "default": false,

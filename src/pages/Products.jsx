@@ -15,6 +15,7 @@ import { toast } from 'sonner';
 import POSCategoryManager from '@/components/products/POSCategoryManager';
 import LinkedSuppliesEditor from '@/components/products/LinkedSuppliesEditor';
 import SearchableCombobox from '@/components/shared/SearchableCombobox';
+import StockLocationSelector from '@/components/shared/StockLocationSelector';
 import { applyCategoryOrder } from '@/lib/categoryOrder';
 import UnsavedFlag from '@/components/shared/UnsavedFlag';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -25,7 +26,7 @@ const DEFAULT_CATEGORIES = ['helado', 'cafe', 'merengada', 'adicional', 'otro'];
 const HIDDEN_CATS_KEY = 'pos_hidden_categories';
 const EXTRA_CATS_KEY = 'pos_extra_categories';
 
-const emptyProduct = { name: '', category: '', size_label: '', grams_per_serving: 0, recipe_id: '', linked_supplies: [], price: 0, is_active: true, requires_flavor: false, max_flavors: 1, vessel_optional: false, disponible_para_delivery: false, included_toppings_count: 0, allowed_topping_ids: [] };
+const emptyProduct = { name: '', category: '', size_label: '', grams_per_serving: 0, recipe_id: '', linked_supplies: [], source_location: 'production', price: 0, is_active: true, requires_flavor: false, max_flavors: 1, vessel_optional: false, disponible_para_delivery: false, included_toppings_count: 0, allowed_topping_ids: [] };
 
 export default function Products() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -167,6 +168,7 @@ export default function Products() {
       grams_per_serving: p?.grams_per_serving ?? 0,
       recipe_id: p?.recipe_id ?? '',
       linked_supplies: linked,
+      source_location: p?.source_location === 'warehouse' ? 'warehouse' : 'production',
       price: p?.price ?? 0,
       is_active: p?.is_active !== false,
       requires_flavor: p?.requires_flavor === true || p?.category === 'helado',
@@ -182,7 +184,16 @@ export default function Products() {
   const handleSave = () => {
     if (!form.name || form.price === undefined || form.price === null) return;
     // Filtramos líneas incompletas y limpiamos el campo legacy para evitar duplicidad de descuento.
-    const cleanedLinked = (form.linked_supplies ?? []).filter(l => l?.supply_id && (l?.quantity ?? 0) > 0);
+    const cleanedLinked = (form.linked_supplies ?? [])
+      .filter(l => l?.supply_id && Number(l?.quantity) > 0)
+      .map(l => {
+        const sup = supplies.find(s => s.id === l.supply_id);
+        return {
+          supply_id: l.supply_id,
+          quantity: Number(l.quantity),
+          type: l.type || sup?.sector || 'materia_prima',
+        };
+      });
     const payload = { ...form, linked_supplies: cleanedLinked, utensil_supply_id: '' };
     if (editing) updateMut.mutate({ id: editing.id, data: payload });
     else createMut.mutate(payload);
@@ -373,13 +384,26 @@ export default function Products() {
               <div><Label>Gramos/Porción</Label><Input type="number" value={form.grams_per_serving} onChange={e => setForm({ ...form, grams_per_serving: parseFloat(e.target.value) || 0 })} /></div>
             </div>
 
-            {/* Insumos vinculados (múltiples) — contenedor con scroll vertical propio */}
-            <div className="max-h-[50vh] overflow-y-auto overflow-x-hidden pr-2 -mr-2">
+            {/* Insumos vinculados (múltiples) */}
+            <div className="min-w-0">
               <LinkedSuppliesEditor
                 value={form.linked_supplies ?? []}
                 onChange={(next) => setForm({ ...form, linked_supplies: next })}
                 supplies={supplies}
+                sourceLocation={form.source_location || 'production'}
               />
+            </div>
+
+            {/* Ubicación de inventario desde la que descuenta al vender */}
+            <div>
+              <StockLocationSelector
+                value={form.source_location || 'production'}
+                onChange={v => setForm({ ...form, source_location: v })}
+                label="Origen de Inventario al Vender"
+              />
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Ubicación desde donde se descontarán los insumos vinculados y la receta de este producto al facturar o despachar.
+              </p>
             </div>
 
             {(form.category === 'cafe' || form.category === 'merengada') && (
