@@ -53,7 +53,7 @@ export default function Preparations() {
 
   const { data: preparations = [] } = useQuery({
     queryKey: ['preparations'],
-    queryFn: () => base44.entities.Preparation.list(),
+    queryFn: async () => (await base44.functions.invoke('listPreparations', {})).data.items || [],
   });
 
   const { data: supplies = [] } = useQuery({
