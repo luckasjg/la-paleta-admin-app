@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, Gift } from 'lucide-react';
+import { Plus, Search, Gift, MessageCircle } from 'lucide-react';
 import { useLoyaltyStandings } from '@/lib/useLoyaltyStandings';
 import LoyaltyKpis from '@/components/customers/loyalty/LoyaltyKpis';
 import LoyaltyRanking from '@/components/customers/loyalty/LoyaltyRanking';
@@ -14,6 +14,7 @@ import CustomerForm from '@/components/customers/CustomerForm';
 import CustomerDetailSheet from '@/components/customers/CustomerDetailSheet';
 import CustomerRow from '@/components/customers/CustomerRow';
 import LoyaltyRulesDialog from '@/components/customers/LoyaltyRulesDialog';
+import WhatsAppBatchModal from '@/components/customers/WhatsAppBatchModal';
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const TAB_QUERY = { todos: {}, pendientes: { category: 'Evento', event_status: 'pendiente' }, canjeados: { category: 'Evento', event_status: 'canjeado' } };
@@ -26,6 +27,7 @@ export default function Customers() {
   const [editing, setEditing] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
   const [detail, setDetail] = useState(null);
+  const [waBatchOpen, setWaBatchOpen] = useState(false);
 
   const [nearOnly, setNearOnly] = useState(false);
   const loyalty = useLoyaltyStandings();
@@ -68,7 +70,15 @@ export default function Customers() {
   return (
     <div className="space-y-6">
       <PageHeader title="Clientes" description={`${counts?.todos ?? 0} clientes en la base de datos`}
-        actions={<div className="flex gap-2"><LoyaltyRulesDialog /><Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" /> Nuevo cliente</Button></div>} />
+        actions={
+          <div className="flex gap-2 flex-wrap">
+            <Button variant="outline" onClick={() => setWaBatchOpen(true)}>
+              <MessageCircle className="h-4 w-4 text-emerald-600" /> WhatsApp masivo
+            </Button>
+            <LoyaltyRulesDialog />
+            <Button onClick={() => { setEditing(null); setFormOpen(true); }}><Plus className="h-4 w-4" /> Nuevo cliente</Button>
+          </div>
+        } />
       <LoyaltyKpis list={ranked} loading={loyalty.isLoading} />
       <LoyaltyRanking list={ranked} loading={loyalty.isLoading} onOpen={setDetail} />
       <div className="flex flex-wrap items-center gap-3 justify-between">
@@ -97,6 +107,14 @@ export default function Customers() {
       {hasNextPage && <div className="text-center"><Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>{isFetchingNextPage ? 'Cargando...' : 'Cargar más'}</Button></div>}
       <CustomerForm open={formOpen} onOpenChange={setFormOpen} customer={editing} onSaved={refresh} />
       <CustomerDetailSheet customer={detail} onOpenChange={(o) => !o && setDetail(null)} />
+      <WhatsAppBatchModal
+        open={waBatchOpen}
+        onOpenChange={setWaBatchOpen}
+        customers={rows}
+        ranked={ranked}
+        standings={standings}
+        onComplete={refresh}
+      />
     </div>
   );
 }

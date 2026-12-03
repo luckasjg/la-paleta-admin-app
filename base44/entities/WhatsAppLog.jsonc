@@ -1,0 +1,92 @@
+{
+  "name": "WhatsAppLog",
+  "type": "object",
+  "properties": {
+    "customer_id": {
+      "type": "string",
+      "description": "ID del cliente destinatario"
+    },
+    "customer_name": {
+      "type": "string",
+      "description": "Nombre del cliente destinatario"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Tel\u00e9fono normalizado (584XXXXXXXXX) o valor original si fue inv\u00e1lido"
+    },
+    "template_type": {
+      "type": "string",
+      "enum": [
+        "points_update",
+        "coupon_assigned",
+        "promo_campaign"
+      ],
+      "description": "Plantilla de notificaci\u00f3n enviada"
+    },
+    "message_preview": {
+      "type": "string",
+      "description": "Vista previa del texto enviado"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "sent",
+        "failed",
+        "skipped"
+      ],
+      "description": "Resultado del intento de env\u00edo"
+    },
+    "provider_message_id": {
+      "type": "string",
+      "description": "Identificador devuelto por el proveedor de WhatsApp"
+    },
+    "error_message": {
+      "type": "string",
+      "description": "Detalle del error o motivo por el cual se omiti\u00f3"
+    }
+  },
+  "required": [
+    "template_type",
+    "status"
+  ],
+  "rls": {
+    "create": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gerente"
+          }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "gerente"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

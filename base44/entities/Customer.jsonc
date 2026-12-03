@@ -58,6 +58,20 @@
     "event_redeemed_by": {
       "type": "string"
     },
+    "whatsapp_opt_in": {
+      "type": "boolean",
+      "default": true,
+      "description": "Si es true, el cliente acepta recibir notificaciones por WhatsApp"
+    },
+    "whatsapp_valid": {
+      "type": "boolean",
+      "description": "Indica si el tel\u00e9fono es v\u00e1lido para WhatsApp (formato 584XXXXXXXXX)"
+    },
+    "last_whatsapp_sent_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora del \u00faltimo mensaje de WhatsApp enviado al cliente"
+    },
     "notes": {
       "type": "string"
     }

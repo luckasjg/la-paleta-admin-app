@@ -833,6 +833,20 @@ export default function POS() {
       } catch (e) {
         console.error('Error actualizando billeteras:', e);
       }
+
+      // Notificación automática de puntos por WhatsApp en segundo plano (nunca bloquea el cobro)
+      const targetCustomer = credit || (saleCustomer && !saleCustomer.none ? saleCustomer : null);
+      if (targetCustomer?.id && targetCustomer.whatsapp_opt_in !== false && targetCustomer.phone) {
+        base44.functions.invoke('sendWhatsAppNotification', {
+          customer_id: targetCustomer.id,
+          template_type: 'points_update',
+          data: {
+            sale_id: sale?.id,
+            sale_total: total,
+            is_credit: Boolean(credit),
+          },
+        }).catch((e) => console.error('Error enviando WhatsApp de puntos:', e));
+      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['trays'] });

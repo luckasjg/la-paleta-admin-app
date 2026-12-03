@@ -26,6 +26,20 @@ export default function CouponsTab({ customer }) {
     else {
       const created = await E.create({ ...data, customer_id: customer.id, customer_name: customer.full_name, status: 'activo' });
       refresh();
+      if (customer?.whatsapp_opt_in !== false && customer?.phone) {
+        base44.functions.invoke('sendWhatsAppNotification', {
+          customer_id: customer.id,
+          template_type: 'coupon_assigned',
+          coupon_id: created.id,
+          data: {
+            coupon_id: created.id,
+            title: created.title || data.title,
+            benefit: created.benefit || data.benefit,
+            description: created.description || data.description,
+            expires_at: created.expires_at || data.expires_at,
+          },
+        }).catch((e) => console.error('Error enviando WhatsApp de cupón:', e));
+      }
       const { data: r } = await base44.functions.invoke('sendCouponEmail', { coupon_id: created.id }).catch(() => ({ data: { sent: false } }));
       if (r?.sent) toast({ title: 'Cupón enviado por email', description: r.email });
       else toast({ title: 'Cupón guardado', description: r?.reason === 'no_email' ? 'El cliente no tiene email: no se envió la notificación.' : 'No se pudo enviar el email al cliente.', variant: 'destructive' });
