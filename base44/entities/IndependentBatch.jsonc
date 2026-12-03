@@ -176,25 +176,6 @@
     "recipe_name"
   ],
   "rls": {
-    "read": {
-      "$or": [
-        {
-          "user_condition": {
-            "role": "admin"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "gerente"
-          }
-        },
-        {
-          "user_condition": {
-            "role": "user"
-          }
-        }
-      ]
-    },
     "create": {
       "$or": [
         {
@@ -206,10 +187,19 @@
           "user_condition": {
             "role": "gerente"
           }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
         },
         {
           "user_condition": {
-            "role": "user"
+            "role": "gerente"
           }
         }
       ]

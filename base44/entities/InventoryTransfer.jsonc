@@ -43,8 +43,7 @@
     "quantity"
   ],
   "rls": {
-    "create": null,
-    "read": {
+    "create": {
       "$or": [
         {
           "user_condition": {
@@ -55,10 +54,19 @@
           "user_condition": {
             "role": "gerente"
           }
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
         },
         {
           "user_condition": {
-            "role": "user"
+            "role": "gerente"
           }
         }
       ]
