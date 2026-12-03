@@ -57,7 +57,7 @@ export default async function(req) {
     const body = await req.json().catch(() => ({}));
     const action = body.action || 'run';
     const manager = canManage(user);
-    if (action !== 'notify' && !manager) return Response.json({ error: 'Solo administradores y gerentes' }, { status: 403 });
+    if (!manager) return Response.json({ error: 'Solo administradores y gerentes' }, { status: 403 });
 
     const db = base44.asServiceRole.entities;
     const approver = user.full_name || user.email;

@@ -271,26 +271,39 @@ export default async function (req: Request): Promise<Response> {
       return Response.json({ error: `template_type inválido. Usa: ${VALID_TEMPLATES.join(', ')}` }, { status: 400 });
     }
 
-    if ((templateType === 'promo_campaign' || templateType === 'coupon_assigned') && !['admin', 'gerente'].includes(user.role)) {
+    const isManager = ['admin', 'gerente'].includes(user.role);
+    if ((templateType === 'promo_campaign' || templateType === 'coupon_assigned') && !isManager) {
       return Response.json({ error: 'Forbidden' }, { status: 403 });
     }
 
     const db = base44.asServiceRole.entities;
     const customerId = body?.customer_id ? String(body.customer_id) : '';
-    const data = (body?.data && typeof body.data === 'object') ? { ...body.data } : {};
+    // El destino siempre es el teléfono guardado del cliente: nunca uno enviado por el llamante.
+    if (!customerId) return Response.json({ error: 'customer_id es requerido' }, { status: 400 });
+
+    let data = (body?.data && typeof body.data === 'object') ? { ...body.data } : {};
     if (body?.coupon_id && !data.coupon_id) data.coupon_id = body.coupon_id;
     if (body?.message && !data.message) data.message = body.message;
+    delete data.customer_name;
 
-    const customer = customerId
-      ? await db.Customer.get(customerId).catch((e: any) => (e.status === 404 ? null : Promise.reject(e)))
-      : null;
-
-    if (customerId && !customer) {
+    const customer = await db.Customer.get(customerId).catch((e: any) => (e.status === 404 ? null : Promise.reject(e)));
+    if (!customer) {
       return Response.json({ error: 'Cliente no encontrado' }, { status: 404 });
     }
 
-    const customerName = String(customer?.full_name || body?.customer_name || data.customer_name || '').trim();
-    const rawPhone = String(customer?.phone || body?.phone || '').trim();
+    if (templateType === 'points_update') {
+      // Solo tras una venta real y reciente de este cliente; los datos salen de la venta, no del llamante.
+      const saleId = data.sale_id ? String(data.sale_id) : '';
+      const sale = saleId ? await db.Sale.get(saleId).catch((e: any) => (e.status === 404 ? null : Promise.reject(e))) : null;
+      const recent = sale && Date.now() - new Date(sale.created_date).getTime() < 30 * 60 * 1000;
+      if (!sale || sale.customer_id !== customer.id || sale.status === 'voided' || (!isManager && !recent)) {
+        return Response.json({ error: 'Forbidden' }, { status: 403 });
+      }
+      data = { sale_id: sale.id, sale_total: Number(sale.total) || 0, is_credit: Boolean(data.is_credit) };
+    }
+
+    const customerName = String(customer.full_name || '').trim();
+    const rawPhone = String(customer.phone || '').trim();
 
     const writeLog = async (entry: Record<string, any>) => {
       try {

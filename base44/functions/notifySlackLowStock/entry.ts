@@ -7,6 +7,9 @@ import { LOW_STOCK_CHANNEL, isBelowMinimum, singleAlertText } from '../../shared
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+    // La automatización corre con la sesión de quien modificó el insumo: sin sesión no hay alerta.
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await req.json().catch(() => ({}));
 
     const entityId = body?.event?.entity_id;

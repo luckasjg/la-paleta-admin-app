@@ -10,6 +10,9 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.44';
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
+    // Registro público pausado: solo con sesión iniciada.
+    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
+    if (!user) return Response.json({ error: 'El registro público está pausado por ahora.' }, { status: 401 });
     const body = await req.json().catch(() => ({}));
 
     const phone = String(body?.phone || '').replace(/[^\d]/g, '').slice(0, 20);
