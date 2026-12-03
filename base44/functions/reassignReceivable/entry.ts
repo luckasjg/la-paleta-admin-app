@@ -1,7 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 
-const MASTER_ADMINS = ['luckasjimenez@gmail.com'];
-
 // Cambia el cliente de una cuenta por cobrar, su venta y sus abonos.
 // No toca inventario (Supply, Tray, InventoryAdjustment) ni fechas.
 export default async function(req) {
@@ -9,7 +7,7 @@ export default async function(req) {
     const base44 = createClientFromRequest(req);
     const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
     if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    const allowed = ['admin', 'gerente'].includes(user.role) || MASTER_ADMINS.includes((user.email || '').toLowerCase());
+    const allowed = ['admin', 'gerente'].includes(user.role);
     if (!allowed) return Response.json({ error: 'Solo administradores y gerentes pueden reasignar' }, { status: 403 });
 
     const { receivable_id, customer_id, reason } = await req.json().catch(() => ({}));

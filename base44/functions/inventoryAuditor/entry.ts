@@ -2,9 +2,8 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
 import { secrets } from 'base44:runtime';
 import { buildFindings, shouldNotify, slackText, stockAt, TYPE_LABEL } from '../../shared/inventoryAuditRules.ts';
 
-const MASTER_ADMINS = ['luckasjimenez@gmail.com'];
 const DAY = 864e5;
-const canManage = (u) => ['admin', 'gerente'].includes(u.role) || MASTER_ADMINS.includes((u.email || '').toLowerCase());
+const canManage = (u) => ['admin', 'gerente'].includes(u.role);
 
 async function listAll(entity, query, sort, max = 3000) {
   const out = [];

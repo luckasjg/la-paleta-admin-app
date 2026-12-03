@@ -6,7 +6,9 @@ const LEVEL_POINTS = 100;
 function readEnv(key: string): string {
   try {
     if (typeof Deno !== 'undefined' && Deno.env?.get) {
-      return (Deno.env.get(key) || '').trim();
+      const val = (Deno.env.get(key) || '').trim();
+      if (!val || val.toUpperCase() === 'PENDIENTE') return '';
+      return val;
     }
   } catch {
     // ignore
@@ -173,7 +175,7 @@ async function sendViaProvider(
   const waToken = readEnv('WHATSAPP_TOKEN');
 
   // 1) Proveedor HTTP personalizado / Evolution API / Gateway (WHATSAPP_API_URL + WHATSAPP_API_KEY)
-  if (apiUrl && apiKey) {
+  if (apiUrl && apiKey && /^https?:\/\//i.test(apiUrl)) {
     try {
       const res = await fetch(apiUrl, {
         method: 'POST',
@@ -366,6 +368,7 @@ export default async function (req: Request): Promise<Response> {
     }
 
     return Response.json({
+      ok: result.status !== 'failed',
       sent: result.status === 'sent',
       status: result.status,
       phone: normalizedPhone,
