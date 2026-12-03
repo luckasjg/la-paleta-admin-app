@@ -4,13 +4,36 @@ import { LOW_STOCK_CHANNEL, isBelowMinimum, singleAlertText } from '../../shared
 
 // Alerta inmediata: se dispara desde la automatización de entidad Supply (update).
 // Solo notifica cuando el insumo CRUZA el umbral hacia abajo (antes estaba bien).
+const INTERNAL_BODY_KEYS = new Set(['event', 'data', 'old_data', 'trigger', 'workflow_id', 'automation_id', 'payload_too_large']);
+const ALLOWED_ROLES = new Set(['admin', 'gerente', 'user']);
+
+function isInternalSupplyWorkflowCall(req: Request, body: Record<string, any>): boolean {
+  const hasServiceAuth = Boolean(req.headers.get('Base44-Service-Authorization'));
+  const hasBrowserOrigin = Boolean(
+    req.headers.get('origin') ||
+    req.headers.get('referer') ||
+    req.headers.get('sec-fetch-mode')
+  );
+  if (!hasServiceAuth || hasBrowserOrigin) return false;
+  const keys = Object.keys(body || {});
+  if (!keys.every((k) => INTERNAL_BODY_KEYS.has(k))) return false;
+  const ev = body?.event;
+  if (!ev || typeof ev.entity_id !== 'string' || !ev.entity_id) return false;
+  if (ev.entity_name && ev.entity_name !== 'Supply') return false;
+  return true;
+}
+
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    // La automatización corre con la sesión de quien modificó el insumo: sin sesión no hay alerta.
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
     const body = await req.json().catch(() => ({}));
+    const user = await base44.auth.me().catch((e) => (e?.status === 401 ? null : Promise.reject(e)));
+
+    if (user) {
+      if (!ALLOWED_ROLES.has(user.role)) return Response.json({ error: 'Forbidden' }, { status: 403 });
+    } else if (!isInternalSupplyWorkflowCall(req, body)) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     const entityId = body?.event?.entity_id;
     if (!entityId) return Response.json({ skipped: true, reason: 'missing entity_id' });

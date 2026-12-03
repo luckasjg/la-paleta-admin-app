@@ -3,12 +3,31 @@ import { getSharedSlackToken, resolveChannelId, postToChannel } from '../../shar
 import { LOW_STOCK_CHANNEL, isBelowMinimum, summaryText } from '../../shared/lowStock.ts';
 
 // Recordatorio diario: resumen consolidado de todos los insumos bajo el mínimo.
+const INTERNAL_BODY_KEYS = new Set(['event', 'trigger', 'workflow_id', 'automation_id', 'payload_too_large']);
+
+function isInternalWorkflowCall(req: Request, body: Record<string, unknown>): boolean {
+  const hasServiceAuth = Boolean(req.headers.get('Base44-Service-Authorization'));
+  const hasBrowserOrigin = Boolean(
+    req.headers.get('origin') ||
+    req.headers.get('referer') ||
+    req.headers.get('sec-fetch-mode')
+  );
+  if (!hasServiceAuth || hasBrowserOrigin) return false;
+  const keys = Object.keys(body || {});
+  return keys.every((k) => INTERNAL_BODY_KEYS.has(k));
+}
+
 export default async function (req: Request): Promise<Response> {
   try {
     const base44 = createClientFromRequest(req);
-    const user = await base44.auth.me().catch((e) => (e.status === 401 ? null : Promise.reject(e)));
-    if (!user) return Response.json({ error: 'Unauthorized' }, { status: 401 });
-    if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    const body = await req.json().catch(() => ({}));
+    const user = await base44.auth.me().catch((e) => (e?.status === 401 ? null : Promise.reject(e)));
+
+    if (user) {
+      if (user.role !== 'admin') return Response.json({ error: 'Forbidden' }, { status: 403 });
+    } else if (!isInternalWorkflowCall(req, body)) {
+      return Response.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     // Listar todos los insumos paginando.
     const all = [];

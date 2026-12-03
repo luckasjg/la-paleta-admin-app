@@ -14,15 +14,22 @@ import { useAuditCorrections } from '@/components/auditor/useAuditCorrections';
 export default function ResidualWatcher() {
   const { isAdmin, isGerente } = useRole();
   const canManage = isAdmin || isGerente;
-  const { data: supplies } = useQuery({ queryKey: ['supplies'], queryFn: () => base44.entities.Supply.list() });
+  const { data: supplies } = useQuery({
+    queryKey: ['supplies'],
+    queryFn: () => base44.entities.Supply.list(),
+    enabled: canManage,
+  });
   const prev = useRef(null);
   const [alerts, setAlerts] = useState([]);
   const { confirmZero } = useAuditCorrections();
 
-  useEffect(() => { notifyAudit(); }, []);
+  useEffect(() => {
+    if (!canManage) return;
+    notifyAudit();
+  }, [canManage]);
 
   useEffect(() => {
-    if (!supplies) return;
+    if (!canManage || !supplies) return;
     const map = new Map(supplies.map(s => [s.id, getStockTotal(s)]));
     if (prev.current) {
       const hits = supplies.filter(s => {
@@ -36,7 +43,7 @@ export default function ResidualWatcher() {
       }
     }
     prev.current = map;
-  }, [supplies]);
+  }, [canManage, supplies]);
 
   if (!canManage) return null;
   const dismiss = (id) => setAlerts(a => a.filter(x => x.id !== id));
