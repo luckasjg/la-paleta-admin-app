@@ -43,6 +43,7 @@ import { buildCashDrawerMovements, digitalChangeUsd } from '@/lib/cashDrawerMove
 import { computeCurrencyBreakdown, vesToUsd } from '@/lib/cashCurrencyBreakdown';
 import CurrencyBreakdownTable from '@/components/cashregister/CurrencyBreakdownTable';
 import HistoricalSaleButton from '@/components/cashregister/HistoricalSaleButton';
+import { useRegisterSales, fetchSalesForRegister } from '@/lib/registerSales';
 
 export default function CashRegister() {
   const { isAdmin } = useRole();
@@ -61,14 +62,23 @@ export default function CashRegister() {
   const { rate } = useExchangeRate();
   const { methods: paymentMethods } = usePaymentMethods();
 
-  const { data: sales = [] } = useQuery({
-    queryKey: ['sales'],
-    queryFn: () => base44.entities.Sale.list('-sale_date', 2000),
-  });
-
   const { data: registers = [] } = useQuery({
     queryKey: ['cash_registers'],
     queryFn: () => base44.entities.CashRegister.list('-created_date', 100),
+  });
+
+  // Historial de cierres: sólo los del mes seleccionado
+  const [historyMonth, setHistoryMonth] = useState(moment().format('YYYY-MM'));
+  const { data: historyRegisters = [], isLoading: loadingHistory } = useQuery({
+    queryKey: ['cash_registers', 'month', historyMonth],
+    queryFn: () => base44.entities.CashRegister.filter({
+      status: 'cerrada',
+      date: {
+        $gte: moment(historyMonth, 'YYYY-MM').startOf('month').format('YYYY-MM-DD'),
+        $lte: moment(historyMonth, 'YYYY-MM').endOf('month').format('YYYY-MM-DD'),
+      },
+    }, '-created_date', 500),
+    enabled: isAdmin,
   });
 
   const { data: supplies = [] } = useQuery({
@@ -127,12 +137,6 @@ export default function CashRegister() {
     return last.created_date ? moment(last.created_date) : null;
   }, [todayRegisters]);
 
-  // Ventas del día calendario (base para el modo sin sesión abierta)
-  const calendarSales = useMemo(
-    () => sales.filter(s => s.sale_date && moment(s.sale_date).format('YYYY-MM-DD') === today),
-    [sales, today]
-  );
-
   // Sesión de caja activa: la FUENTE DE VERDAD es el backend (registers con
   // status='abierta'), no el localStorage. Así, aunque se pierda el localStorage
   // por caída de conexión o cambio de dispositivo, el cierre siempre actualiza
@@ -151,6 +155,29 @@ export default function CashRegister() {
       return tb - ta;
     })[0];
   }, [registers, activeSession?.id]);
+
+  // Sólo cargamos las ventas de la sesión abierta y del día calendario,
+  // en lugar de una lista general de todo el historial.
+  const openRegisterId = openRegister?.id || null;
+  const { data: sales = [] } = useQuery({
+    queryKey: ['sales', 'caja', openRegisterId, today],
+    queryFn: () => {
+      const dayStart = moment().startOf('day').toISOString();
+      const query = openRegisterId
+        ? { $or: [{ cash_register_id: openRegisterId }, { sale_date: { $gte: dayStart } }] }
+        : { sale_date: { $gte: dayStart } };
+      return base44.entities.Sale.filter(query, '-sale_date', 2000);
+    },
+  });
+
+  // Ventas del día calendario (base para el modo sin sesión abierta)
+  const calendarSales = useMemo(
+    () => sales.filter(s => s.sale_date && moment(s.sale_date).format('YYYY-MM-DD') === today),
+    [sales, today]
+  );
+
+  const { data: viewingSales = [] } = useRegisterSales(viewingRegister, historyRegisters);
+  const { data: auditingSales = [] } = useRegisterSales(auditingRegister, registers);
 
   // Ventas pendientes de cierre. SIEMPRE consolidamos TODAS las ventas
   // vinculadas a la sesión abierta por cash_register_id, sin importar el día
@@ -213,36 +240,6 @@ export default function CashRegister() {
   const declaredTotal = declaredCash + vesToUsd(declaredVes, rate);
   const diffTotal = diffUsd + vesToUsd(diffVes, rate);
 
-  // Ventas asociadas a un cierre. Si el cierre tiene ventas con cash_register_id,
-  // esa es la fuente de verdad (sesiones nuevas). Si no, caemos al método legado
-  // basado en rango horario entre cierres del mismo día.
-  const getSalesForRegister = (register) => {
-    if (!register) return [];
-    const linked = sales.filter(s =>
-      s.status !== 'voided' && s.cash_register_id === register.id
-    );
-    if (linked.length > 0) return linked;
-
-    // Fallback legado: ventas del día entre el cierre anterior y este cierre
-    const regDate = register.date;
-    const regCreated = register.created_date ? moment(register.created_date) : null;
-    const sameDay = registers
-      .filter(r => r.date === regDate && r.status === 'cerrada' && r.created_date)
-      .sort((a, b) => moment(a.created_date).valueOf() - moment(b.created_date).valueOf());
-    const idx = sameDay.findIndex(r => r.id === register.id);
-    const prev = idx > 0 ? sameDay[idx - 1] : null;
-    const prevCreated = prev?.created_date ? moment(prev.created_date) : null;
-
-    return sales.filter(s => {
-      if (!s.sale_date) return false;
-      if (s.status === 'voided') return false;
-      if (s.cash_register_id) return false; // ya vinculadas a otra sesión
-      if (moment(s.sale_date).format('YYYY-MM-DD') !== regDate) return false;
-      if (regCreated && moment(s.sale_date).isAfter(regCreated)) return false;
-      if (prevCreated && !moment(s.sale_date).isAfter(prevCreated)) return false;
-      return true;
-    });
-  };
 
   const getRefundsForRegister = (register) =>
     register?.id ? refunds.filter(r => r.cash_register_id === register.id) : [];
@@ -368,14 +365,17 @@ export default function CashRegister() {
     setTimeout(() => window.print(), 50);
   };
 
-  const reprintRegister = (register) => {
-    const regSales = getSalesForRegister(register);
+  const reprintRegister = async (register) => {
+    const regSales = await qc.fetchQuery({
+      queryKey: ['sales', 'register', register.id],
+      queryFn: () => fetchSalesForRegister(register, historyRegisters),
+    });
     setPrintContext({
       date: register.date,
       shift: register.shift,
       operator: register.staff_name || register.operator || '—',
       sales: regSales,
-      abonos: getAbonosForRegister(register, abonos, registers),
+      abonos: getAbonosForRegister(register, abonos, historyRegisters),
       register,
       refunds: getRefundsForRegister(register),
     });
@@ -512,7 +512,7 @@ export default function CashRegister() {
           <IceCreamAudit
             key={auditingRegister?.id || 'current'}
             activeTrays={activeTrays}
-            todaySales={auditingRegister ? getSalesForRegister(auditingRegister) : todaySales}
+            todaySales={auditingRegister ? auditingSales : todaySales}
             shift={auditingRegister?.shift || shift}
             recipes={recipes}
             supplies={supplies}
@@ -524,8 +524,15 @@ export default function CashRegister() {
 
         {isAdmin && <TabsContent value="history">
           <Card>
-            <CardHeader className="pb-3">
+            <CardHeader className="pb-3 flex flex-row items-center justify-between gap-3 space-y-0">
               <CardTitle className="text-sm font-semibold">Cierres Anteriores</CardTitle>
+              <Input
+                type="month"
+                value={historyMonth}
+                max={moment().format('YYYY-MM')}
+                onChange={e => e.target.value && setHistoryMonth(e.target.value)}
+                className="w-44"
+              />
             </CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -543,10 +550,12 @@ export default function CashRegister() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {registers.length === 0 ? (
-                    <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Sin cierres registrados</TableCell></TableRow>
+                  {loadingHistory ? (
+                    <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Cargando cierres...</TableCell></TableRow>
+                  ) : historyRegisters.length === 0 ? (
+                    <TableRow><TableCell colSpan={9} className="text-center py-6 text-muted-foreground">Sin cierres en este mes</TableCell></TableRow>
                   ) : (
-                    registers.filter(r => r.status === 'cerrada').map(r => (
+                    historyRegisters.map(r => (
                       <TableRow key={r.id}>
                         <TableCell>{moment(r.date).format('DD/MM/YY')}</TableCell>
                         <TableCell className="capitalize">{r.shift === 'manana' ? 'Mañana' : r.shift === 'tarde' ? 'Tarde' : 'Noche'}</TableCell>
@@ -600,8 +609,8 @@ export default function CashRegister() {
 
       <ClosingDetailDialog
         register={viewingRegister}
-        sales={viewingRegister ? getSalesForRegister(viewingRegister) : []}
-        abonos={viewingRegister ? getAbonosForRegister(viewingRegister, abonos, registers) : []}
+        sales={viewingRegister ? viewingSales : []}
+        abonos={viewingRegister ? getAbonosForRegister(viewingRegister, abonos, historyRegisters) : []}
         open={!!viewingRegister}
         onOpenChange={(v) => { if (!v) setViewingRegister(null); }}
       />
