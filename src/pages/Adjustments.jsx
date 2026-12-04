@@ -14,6 +14,8 @@ import moment from 'moment';
 import { buildStockDelta, getStockAt, LOCATION_LABEL } from '@/lib/stockHelpers';
 import AdjustmentDialog from '@/components/adjustments/AdjustmentDialog';
 import { useAdjustmentReasons, reasonLabel } from '@/lib/useAdjustmentReasons';
+import AdjustmentAuthors from '@/components/adjustments/AdjustmentAuthors';
+import { displayName } from '@/lib/displayName';
 
 export default function Adjustments() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -26,6 +28,17 @@ export default function Adjustments() {
     queryKey: ['adjustments'],
     queryFn: () => base44.entities.InventoryAdjustment.list('-created_date', 2000),
   });
+
+  const { data: me } = useQuery({ queryKey: ['me'], queryFn: () => base44.auth.me() });
+
+  // Solo los administradores pueden listar usuarios: sirve para nombrar al autor de ajustes antiguos.
+  const { data: users = [] } = useQuery({
+    queryKey: ['users-list'],
+    queryFn: () => base44.entities.User.list(),
+    enabled: me?.role === 'admin',
+    retry: false,
+  });
+  const creatorOf = (a) => a.created_by_name || displayName(users.find(u => u.id === a.created_by_id));
 
   const [search, setSearch] = useState('');
   const [month, setMonth] = useState(null);
@@ -85,6 +98,8 @@ export default function Adjustments() {
         reference_name: payload.refName,
         quantity_change: payload.storedQty,
         reason: payload.reason,
+        created_by_name: displayName(me),
+        created_by_email: me?.email || '',
         notes: payload.type === 'supply'
           ? `[${LOCATION_LABEL[payload.location]}] ${payload.notes || ''}`.trim()
           : payload.notes,
@@ -158,13 +173,14 @@ export default function Adjustments() {
                 <TableHead>Motivo</TableHead>
                 <TableHead className="text-right">Cambio</TableHead>
                 <TableHead>Notas</TableHead>
+                <TableHead>Registró / Aprobó</TableHead>
                 <TableHead></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {visible.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-8">
+                  <TableCell colSpan={8} className="text-center py-8">
                     <SlidersHorizontal className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
                     <p className="text-muted-foreground">{search ? 'Sin coincidencias en este mes' : 'Sin ajustes registrados'}</p>
                   </TableCell>
@@ -190,6 +206,9 @@ export default function Adjustments() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground max-w-32 truncate">{a.notes || '—'}</TableCell>
+                    <TableCell>
+                      <AdjustmentAuthors creator={creatorOf(a)} approver={a.approved_by} />
+                    </TableCell>
                     <TableCell>
                       <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setEditAdj(a)}>
                         <Pencil className="h-3.5 w-3.5" />

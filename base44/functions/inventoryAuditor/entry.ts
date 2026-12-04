@@ -93,6 +93,7 @@ export default async function(req) {
           reason: 'correccion_auditoria', notes: `${detail} · Aprobado por ${approver}`,
           reference_label: 'Auditor de Inventario', is_correction: true,
           unit_cost: s.cost_per_unit || 0, total_cost: +(delta * (s.cost_per_unit || 0)).toFixed(4),
+          created_by_name: approver, created_by_email: user.email,
           approved_by: approver, approved_by_email: user.email, audit_finding_key: finding_key || '',
         };
       }));

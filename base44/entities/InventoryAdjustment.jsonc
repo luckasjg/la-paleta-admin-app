@@ -82,6 +82,13 @@
       "type": "boolean",
       "default": false
     },
+    "created_by_name": {
+      "type": "string",
+      "description": "Usuario que registr\u00f3 el ajuste"
+    },
+    "created_by_email": {
+      "type": "string"
+    },
     "approved_by": {
       "type": "string",
       "description": "Usuario que aprob\u00f3 la correcci\u00f3n (Auditor)"
