@@ -16,6 +16,7 @@ import AdjustmentDialog from '@/components/adjustments/AdjustmentDialog';
 import { useAdjustmentReasons, reasonLabel } from '@/lib/useAdjustmentReasons';
 import AdjustmentAuthors from '@/components/adjustments/AdjustmentAuthors';
 import { displayName } from '@/lib/displayName';
+import NoteReader from '@/components/shared/NoteReader';
 
 export default function Adjustments() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -205,7 +206,7 @@ export default function Adjustments() {
                         </div>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-32 truncate">{a.notes || '—'}</TableCell>
+                    <TableCell className="max-w-32"><NoteReader note={a.notes} title={`Notas · ${a.reference_name || 'Ajuste'}`} /></TableCell>
                     <TableCell>
                       <AdjustmentAuthors creator={creatorOf(a)} approver={a.approved_by} />
                     </TableCell>

@@ -101,6 +101,12 @@
   to { opacity: 1; transform: none; }
 }
 
+/* Ventana de lectura de notas */
+@keyframes note-open {
+  from { opacity: .45; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 /* Tarjeta de perfil (alias) */
 @keyframes profile-arrive {
   from { opacity: 0; transform: translateY(8px); }

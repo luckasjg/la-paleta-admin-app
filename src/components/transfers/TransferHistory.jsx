@@ -8,6 +8,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowRight, ArrowLeftRight, Search, Warehouse as WarehouseIcon, FlaskConical } from 'lucide-react';
 import moment from 'moment';
 import { LOCATION_LABEL } from '@/lib/stockHelpers';
+import NoteReader from '@/components/shared/NoteReader';
 
 const DIRECTION_FILTERS = [
   { value: 'all', label: 'Todas' },
@@ -152,8 +153,8 @@ export default function TransferHistory({ transfers = [] }) {
                     <TableCell>
                       <DirectionBadge transfer={t} />
                     </TableCell>
-                    <TableCell className="text-sm text-muted-foreground max-w-[16rem] truncate" title={t.notes || ''}>
-                      {t.notes || '—'}
+                    <TableCell className="max-w-[16rem]">
+                      <NoteReader note={t.notes} className="max-w-[16rem]" title={`Notas · ${t.supply_name || 'Transferencia'}`} />
                     </TableCell>
                   </TableRow>
                 );
