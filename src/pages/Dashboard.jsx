@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -292,7 +293,7 @@ export default function Dashboard() {
             <div className="flex flex-wrap gap-2">
               {lowStockSupplies.map(s => (
                 <Badge key={s.id} variant="secondary" className="bg-destructive/10 text-destructive border-destructive/20">
-                  {s.name}: {s.stock_current}{s.unit} (mín: {s.stock_minimum}{s.unit})
+                  {s.name}: {fmtQty(s.stock_current)}{s.unit} (mín: {fmtQty(s.stock_minimum)}{s.unit})
                 </Badge>
               ))}
             </div>

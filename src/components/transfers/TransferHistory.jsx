@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -146,7 +147,7 @@ export default function TransferHistory({ transfers = [] }) {
                     </TableCell>
                     <TableCell className="font-medium">{t.supply_name}</TableCell>
                     <TableCell className="text-right font-mono whitespace-nowrap">
-                      {t.quantity} {t.unit}
+                      {fmtQty(t.quantity)} {t.unit}
                     </TableCell>
                     <TableCell>
                       <DirectionBadge transfer={t} />

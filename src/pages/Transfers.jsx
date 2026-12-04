@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -43,7 +44,7 @@ export default function Transfers() {
         .map((s) => ({
           value: s.id,
           label: s.name,
-          sublabel: `· Almacén ${getStockAt(s, 'warehouse')}${s.unit} · Producción ${getStockAt(s, 'production')}${s.unit}`,
+          sublabel: `· Almacén ${fmtQty(getStockAt(s, 'warehouse'))}${s.unit} · Producción ${fmtQty(getStockAt(s, 'production'))}${s.unit}`,
         })),
     [supplies]
   );
@@ -188,13 +189,13 @@ export default function Transfers() {
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Disponible en {LOCATION_LABEL[fromLocation]}:</span>
                   <span className="font-mono font-semibold">
-                    {available} {selectedSupply.unit}
+                    {fmtQty(available)} {selectedSupply.unit}
                   </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">En {LOCATION_LABEL[toLocation]}:</span>
                   <span className="font-mono">
-                    {getStockAt(selectedSupply, toLocation)} {selectedSupply.unit}
+                    {fmtQty(getStockAt(selectedSupply, toLocation))} {selectedSupply.unit}
                   </span>
                 </div>
               </div>

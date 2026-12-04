@@ -18,6 +18,7 @@ import CategoryManager from '@/components/inventory/CategoryManager';
 import PurchaseFormatPanel, { getPackageUnit } from '@/components/inventory/PurchaseFormatPanel';
 import SearchableCombobox from '@/components/shared/SearchableCombobox';
 import { getStockAt, getStockTotal } from '@/lib/stockHelpers';
+import { fmtQty } from '@/lib/formatQty';
 import { Warehouse as WarehouseIcon, FlaskConical, BarChart3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useRole } from '@/lib/useRole';
@@ -433,15 +434,15 @@ export default function Inventory() {
                                 </div>
                               </TableCell>
                               <TableCell className={`text-right font-mono ${whLow ? 'text-destructive font-bold' : ''}`}>
-                                {wh} {s.unit}
+                                {fmtQty(wh)} {s.unit}
                               </TableCell>
                               <TableCell className={`text-right font-mono `}>
-                                {pr} {s.unit}
+                                {fmtQty(pr)} {s.unit}
                               </TableCell>
                               <TableCell className="text-right font-mono text-muted-foreground">
-                                {total} {s.unit}
+                                {fmtQty(total)} {s.unit}
                               </TableCell>
-                              <TableCell className="text-right font-mono text-muted-foreground">{s.stock_minimum} {s.unit}</TableCell>
+                              <TableCell className="text-right font-mono text-muted-foreground">{fmtQty(s.stock_minimum)} {s.unit}</TableCell>
                               <TableCell className="text-right font-mono">${s.cost_per_unit?.toFixed(4)}</TableCell>
                               <TableCell className="text-muted-foreground">{s.supplier || '—'}</TableCell>
                               <TableCell className="text-right">

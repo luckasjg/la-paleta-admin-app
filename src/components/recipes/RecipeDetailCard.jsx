@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -132,7 +133,7 @@ export default function RecipeDetailCard({ recipe, supplies, recipes = [], onEdi
                     : (showCalc ? '1fr auto auto auto' : '1fr auto auto') }}
                 >
                   <span className="text-muted-foreground truncate">{ing.supply_name}</span>
-                  <span className="font-mono text-right">{ing.quantity}{ing.unit}</span>
+                  <span className="font-mono text-right">{fmtQty(ing.quantity)}{ing.unit}</span>
                   <span className="font-mono text-right text-muted-foreground border-l border-border/70 pl-3">{pct.toFixed(2)}%</span>
                   {isAdmin && (
                     <span className="font-mono text-right text-amber-700 border-l border-border/70 pl-3">${ingCost.toFixed(2)}</span>
@@ -171,7 +172,7 @@ export default function RecipeDetailCard({ recipe, supplies, recipes = [], onEdi
               {variegatos.map((v, i) => (
                 <div key={i} className="flex justify-between gap-3 text-sm py-1.5">
                   <span className="text-muted-foreground truncate flex-1">{v.supply_name}</span>
-                  <span className="font-mono">{v.quantity}{v.unit}</span>
+                  <span className="font-mono">{fmtQty(v.quantity)}{v.unit}</span>
                   {isAdmin && <span className="font-mono text-amber-700 w-16 text-right">${supplyCost(v).toFixed(2)}</span>}
                 </div>
               ))}

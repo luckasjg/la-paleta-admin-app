@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import IngredientRow from '@/components/production/IngredientRow';
 import SubstituteDialog from '@/components/production/SubstituteDialog';
@@ -70,7 +71,7 @@ export default function IngredientCheckList({
           onConfirm={(targets, factors) => {
             onVariation(subRow.index, {
               status: 'substituted', actual_quantity: 0, targets, ...(factors ? { factors } : {}),
-              reason: `Sustituido por: ${targets.map((t) => `+${t.quantity}${subRow.unit} ${nameOf(t.supply_id)}`).join(', ')}`,
+              reason: `Sustituido por: ${targets.map((t) => `+${fmtQty(t.quantity)}${subRow.unit} ${nameOf(t.supply_id)}`).join(', ')}`,
             });
             setSubRow(null);
           }}

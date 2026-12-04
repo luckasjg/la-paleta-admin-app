@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -181,10 +182,10 @@ export default function Adjustments() {
                     <TableCell className="font-medium">{a.reference_name}</TableCell>
                     <TableCell><Badge variant="secondary">{reasonLabel(a.reason, reasons)}</Badge></TableCell>
                     <TableCell className={`text-right font-mono font-semibold ${a.quantity_change > 0 ? 'text-green-600' : 'text-destructive'}`}>
-                      {a.quantity_change > 0 ? '+' : ''}{a.quantity_change}
+                      {a.quantity_change > 0 ? '+' : ''}{fmtQty(a.quantity_change)}
                       {a.is_edited && a.original_quantity_change !== undefined && (
                         <div className="text-xs text-muted-foreground font-normal line-through">
-                          {a.original_quantity_change > 0 ? '+' : ''}{a.original_quantity_change}
+                          {a.original_quantity_change > 0 ? '+' : ''}{fmtQty(a.original_quantity_change)}
                         </div>
                       )}
                     </TableCell>

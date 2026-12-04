@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
@@ -104,7 +105,7 @@ export default function SpentPackageDialog({ open, onOpenChange, utensilios }) {
                 </div>
               )}
               <div className="rounded-lg bg-muted/50 p-3 text-sm space-y-1.5">
-                <div className="flex justify-between gap-2"><span className="text-muted-foreground">Total a descontar</span><span className="font-semibold">-{total} {u.unit}</span></div>
+                <div className="flex justify-between gap-2"><span className="text-muted-foreground">Total a descontar</span><span className="font-semibold">-{fmtQty(total)} {u.unit}</span></div>
                 <div className="flex justify-between gap-2"><span className="text-muted-foreground">Stock en {LOCATION_LABEL[location]}</span>
                   <span className="font-medium text-right">{shortPackages(avail, per)} → {shortPackages(after, per)}</span></div>
                 {error && <p className="text-xs text-destructive">{error}</p>}

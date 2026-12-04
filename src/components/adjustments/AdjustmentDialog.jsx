@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -84,7 +85,7 @@ export default function AdjustmentDialog({ open, onOpenChange, editing, supplies
     ? supplies.map(s => ({
         value: s.id,
         label: s.name,
-        sublabel: `${LOCATION_LABEL[location]}: ${getStockAt(s, location)} ${s.unit}`,
+        sublabel: `${LOCATION_LABEL[location]}: ${fmtQty(getStockAt(s, location))} ${s.unit}`,
       }))
     : trays.map(t => ({
         value: t.id,
@@ -202,16 +203,16 @@ export default function AdjustmentDialog({ open, onOpenChange, editing, supplies
             <div className={`rounded-lg p-3 text-sm border ${stockDelta === 0 ? 'bg-muted border-border' : stockDelta > 0 ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'}`}>
               <div className="flex items-center justify-between font-semibold">
                 <span>Diferencia a aplicar</span>
-                <span className="font-mono">{stockDelta > 0 ? '+' : ''}{stockDelta} {unit}</span>
+                <span className="font-mono">{stockDelta > 0 ? '+' : ''}{fmtQty(stockDelta)} {unit}</span>
               </div>
               <div className="flex items-center justify-between text-xs opacity-80 mt-1">
                 <span>Stock resultante</span>
-                <span className="font-mono">{(currentStock + stockDelta).toFixed(2)} {unit}</span>
+                <span className="font-mono">{fmtQty(currentStock + stockDelta)} {unit}</span>
               </div>
               {isEdit && (
                 <div className="flex items-center justify-between text-xs opacity-80 mt-1">
                   <span>Ajuste registrado pasa a</span>
-                  <span className="font-mono">{storedQty > 0 ? '+' : ''}{storedQty} {unit}</span>
+                  <span className="font-mono">{storedQty > 0 ? '+' : ''}{fmtQty(storedQty)} {unit}</span>
                 </div>
               )}
             </div>

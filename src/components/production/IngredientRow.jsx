@@ -1,4 +1,5 @@
 import React from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
@@ -58,7 +59,7 @@ export default function IngredientRow({ row, nameOf, sourceLocation, onSelectSub
           )}
           {substituted && (
             <p className="text-xs text-amber-700">
-              Sustituido por: {v.targets.map((t) => `+${t.quantity}${row.unit} ${nameOf(t.supply_id)}`).join(', ')}
+              Sustituido por: {v.targets.map((t) => `+${fmtQty(t.quantity)}${row.unit} ${nameOf(t.supply_id)}`).join(', ')}
             </p>
           )}
         </div>

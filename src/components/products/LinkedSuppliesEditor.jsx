@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { fmtQty } from '@/lib/formatQty';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -117,7 +118,7 @@ export default function LinkedSuppliesEditor({
                       {[SECTOR_LABEL[supply.sector] || supply.sector, supply.category].filter(Boolean).join(' · ')}
                     </span>
                     <Badge variant="secondary" className="text-[9px] px-1 py-0">
-                      {locLabel}: {locStock} {supply.unit ?? ''}
+                      {locLabel}: {fmtQty(locStock)} {supply.unit ?? ''}
                     </Badge>
                   </div>
                 )}
