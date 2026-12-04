@@ -34,9 +34,8 @@ export default function UserPermissionsDialog({ user, open, onClose }) {
     if (!user) return;
     setSaving(true);
     try {
-      const payload = { permissions };
-      if (isAdmin && role !== user.role) payload.role = role;
-      await base44.entities.User.update(user.id, payload);
+      await base44.functions.invoke("setUserPermissions", { userId: user.id, permissions });
+      if (isAdmin && role !== user.role) await base44.entities.User.update(user.id, { role });
       qc.invalidateQueries({ queryKey: ["users"] });
       toast.success("Permisos actualizados");
       onClose();

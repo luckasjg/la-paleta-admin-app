@@ -14,7 +14,7 @@
     },
     "permissions": {
       "type": "object",
-      "description": "Matriz de permisos granulares por m\u00f3dulo. Estructura: { [moduleKey]: { view: boolean, edit: boolean, delete: boolean } }",
+      "description": "Matriz de permisos granulares por m\u00f3dulo. Estructura: { [moduleKey]: { view: boolean, edit: boolean, delete: boolean } }. Solo se modifica desde el backend (setUserPermissions).",
       "additionalProperties": {
         "type": "object",
         "properties": {
@@ -32,7 +32,14 @@
           }
         }
       },
-      "default": {}
+      "default": {},
+      "rls": {
+        "update": {
+          "user_condition": {
+            "collaborator_role": "editor"
+          }
+        }
+      }
     },
     "alias": {
       "type": "string",

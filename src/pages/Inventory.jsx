@@ -22,6 +22,7 @@ import { fmtQty } from '@/lib/formatQty';
 import { Warehouse as WarehouseIcon, FlaskConical, BarChart3 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useRole } from '@/lib/useRole';
+import { useModuleAccess } from '@/lib/moduleAccess';
 import UnsavedFlag from '@/components/shared/UnsavedFlag';
 import { ScanSearch } from 'lucide-react';
 import SupplyAuditFields from '@/components/inventory/SupplyAuditFields';
@@ -90,6 +91,7 @@ export default function Inventory() {
   const qc = useQueryClient();
   const { isAdmin, isGerente } = useRole();
   const canAudit = isAdmin || isGerente;
+  const { canEdit, canDelete } = useModuleAccess();
   const [auditOpen, setAuditOpen] = useState(false);
   const audit = useInventoryAudit(canAudit);
   useEffect(() => { if (canAudit) notifyAudit(); }, [canAudit]);
@@ -352,9 +354,11 @@ export default function Inventory() {
                 <Link to="/produccion?tab=consumo"><BarChart3 className="h-4 w-4 mr-2" /> Consumo de Insumos</Link>
               </Button>
             )}
-            <Button onClick={openNew}>
-              <Plus className="h-4 w-4 mr-2" /> Agregar Item
-            </Button>
+            {canEdit && (
+              <Button onClick={openNew}>
+                <Plus className="h-4 w-4 mr-2" /> Agregar Item
+              </Button>
+            )}
           </div>
         }
       />
@@ -369,9 +373,11 @@ export default function Inventory() {
               </TabsTrigger>
             ))}
           </TabsList>
-          <Button variant="outline" size="sm" onClick={() => setCatManagerOpen(true)}>
-            <Settings className="h-3.5 w-3.5 mr-1.5" /> Gestionar Categorías
-          </Button>
+          {canEdit && (
+            <Button variant="outline" size="sm" onClick={() => setCatManagerOpen(true)}>
+              <Settings className="h-3.5 w-3.5 mr-1.5" /> Gestionar Categorías
+            </Button>
+          )}
         </div>
 
         {SECTORS.map(sec => (
@@ -447,8 +453,8 @@ export default function Inventory() {
                               <TableCell className="text-muted-foreground">{s.supplier || '—'}</TableCell>
                               <TableCell className="text-right">
                                 <div className="flex items-center justify-end gap-1">
-                                  <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Pencil className="h-4 w-4" /></Button>
-                                  <Button variant="ghost" size="icon" onClick={() => deleteMut.mutate(s.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>
+                                  {canEdit && <Button variant="ghost" size="icon" onClick={() => openEdit(s)}><Pencil className="h-4 w-4" /></Button>}
+                                  {canDelete && <Button variant="ghost" size="icon" onClick={() => deleteMut.mutate(s.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
                                 </div>
                               </TableCell>
                             </TableRow>
