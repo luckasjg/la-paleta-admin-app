@@ -28,7 +28,7 @@ export default function PaymentMethodBadge({ sale }) {
 
   let text;
   if (uniqueMethods.length > 1) {
-    text = 'Mixto';
+    text = `Mixto: ${uniqueMethods.map(labelFor).join(' + ')}`;
   } else if (uniqueMethods.length === 1) {
     text = labelFor(uniqueMethods[0]);
   } else {

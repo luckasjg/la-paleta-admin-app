@@ -9,6 +9,7 @@ import VoidSaleButton from '@/components/cashregister/VoidSaleButton';
 import EditPaymentMethodDialog from '@/components/cashregister/EditPaymentMethodDialog';
 import { useRole } from '@/lib/useRole';
 import SaleCustomerInfo from '@/components/cashregister/SaleCustomerInfo';
+import SalePaymentsBreakdown from '@/components/cashregister/SalePaymentsBreakdown';
 
 const PAYMENT_LABELS = {
   efectivo: 'Efectivo',
@@ -83,6 +84,8 @@ export default function SaleDetailDialog({ sale, supplies = [], open, onOpenChan
               <span className="text-muted-foreground">Digital: <span className="ml-1 font-medium text-foreground">${sale.digital_amount?.toFixed(2)}</span></span>
             )}
           </div>
+
+          <SalePaymentsBreakdown sale={sale} />
 
           {/* Items table */}
           <Table>
