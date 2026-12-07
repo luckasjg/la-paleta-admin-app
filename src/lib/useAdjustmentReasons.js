@@ -5,6 +5,10 @@ import { base44 } from '@/api/base44Client';
 export const DEFAULT_REASONS = [
   { value: 'derrame', label: 'Derrame' },
   { value: 'producto_dañado', label: 'Producto Dañado' },
+  { value: 'falla_congelacion', label: 'Falla de congelación' },
+  { value: 'corte_electrico', label: 'Corte eléctrico' },
+  { value: 'contaminacion', label: 'Contaminación' },
+  { value: 'incidente_helado', label: 'Incidente de Helados' },
   { value: 'conteo_fisico', label: 'Conteo Físico' },
   { value: 'devolucion', label: 'Devolución' },
   { value: 'otro', label: 'Otro' },

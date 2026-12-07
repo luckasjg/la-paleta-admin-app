@@ -6,13 +6,14 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Plus, SlidersHorizontal, Pencil, Search } from 'lucide-react';
+import { Plus, SlidersHorizontal, Pencil, Search, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import PageHeader from '@/components/shared/PageHeader';
 import { toast } from 'sonner';
 import moment from 'moment';
 import { buildStockDelta, getStockAt, LOCATION_LABEL } from '@/lib/stockHelpers';
 import AdjustmentDialog from '@/components/adjustments/AdjustmentDialog';
+import IceCreamIncidentDialog from '@/components/production/IceCreamIncidentDialog';
 import { useAdjustmentReasons, reasonLabel } from '@/lib/useAdjustmentReasons';
 import AdjustmentAuthors from '@/components/adjustments/AdjustmentAuthors';
 import { displayName } from '@/lib/displayName';
@@ -20,6 +21,7 @@ import NoteReader from '@/components/shared/NoteReader';
 
 export default function Adjustments() {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [incidentOpen, setIncidentOpen] = useState(false);
   const [editAdj, setEditAdj] = useState(null);
 
   const qc = useQueryClient();
@@ -56,10 +58,11 @@ export default function Adjustments() {
     queryFn: () => base44.entities.Supply.list(),
   });
 
-  const { data: trays = [] } = useQuery({
-    queryKey: ['trays'],
+  const { data: rawTrays = [] } = useQuery({
+    queryKey: ['trays', 'active'],
     queryFn: () => base44.entities.Tray.filter({ status: 'activa' }),
   });
+  const trays = rawTrays.filter(t => t.status === 'activa');
 
   // Aplica el delta al stock (insumo en su ubicación, o bandeja).
   const applyStockDelta = async ({ type, refId, location, stockDelta }) => {
@@ -141,9 +144,14 @@ export default function Adjustments() {
         title="Ajustes de Inventario"
         description="Correcciones manuales de stock"
         actions={
-          <Button onClick={() => setDialogOpen(true)}>
-            <Plus className="h-4 w-4 mr-2" /> Nuevo Ajuste
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" className="border-amber-300 text-amber-800 hover:bg-amber-50" onClick={() => setIncidentOpen(true)}>
+              <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" /> Reportar Incidente de Helados
+            </Button>
+            <Button onClick={() => setDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" /> Nuevo Ajuste
+            </Button>
+          </div>
         }
       />
 
@@ -241,6 +249,13 @@ export default function Adjustments() {
         trays={trays}
         onSubmit={(payload) => editMut.mutate(payload)}
         isPending={editMut.isPending}
+      />
+
+      <IceCreamIncidentDialog
+        open={incidentOpen}
+        onOpenChange={setIncidentOpen}
+        trays={trays}
+        supplies={supplies}
       />
     </div>
   );

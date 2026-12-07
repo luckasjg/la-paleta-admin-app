@@ -7,7 +7,10 @@
       "enum": [
         "nueva",
         "relleno",
-        "transferencia"
+        "transferencia",
+        "incidente_perdida",
+        "incidente_suspension",
+        "reprocesada_restaurada"
       ]
     },
     "date": {
@@ -59,6 +62,51 @@
       "type": "boolean",
       "default": false,
       "description": "Carga inicial sin descuento de materia prima"
+    },
+    "event_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora exacta del incidente o reproceso"
+    },
+    "incident_reason": {
+      "type": "string",
+      "description": "Motivo del incidente de helado"
+    },
+    "incident_location": {
+      "type": "string",
+      "description": "Ubicaci\u00f3n asociada al incidente o destino del reproceso"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Observaciones del incidente o reproceso"
+    },
+    "added_cost": {
+      "type": "number",
+      "description": "Costo de insumos a\u00f1adidos durante el reproceso"
+    },
+    "added_supplies": {
+      "type": "array",
+      "description": "Insumos descontados de Laboratorio al reprocesar la bandeja",
+      "items": {
+        "type": "object",
+        "properties": {
+          "supply_id": {
+            "type": "string"
+          },
+          "supply_name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "cost": {
+            "type": "number"
+          }
+        }
+      }
     }
   },
   "required": [

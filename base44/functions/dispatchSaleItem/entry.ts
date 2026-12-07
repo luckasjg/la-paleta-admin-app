@@ -36,6 +36,13 @@ export default async function (req) {
     const trays = await db.Tray.filter({ id: { $in: allIds } });
     const list = Array.isArray(trays) ? trays : trays.items;
     if (list.length !== allIds.length) return Response.json({ error: 'Bandeja no encontrada' }, { status: 400 });
+    const blocked = list.find((t) => t.status !== 'activa');
+    if (blocked) {
+      return Response.json(
+        { error: `La bandeja "${blocked.recipe_name}" no está disponible para despacho (estado: ${blocked.status})` },
+        { status: 400 }
+      );
+    }
 
     const gramsPerUnit = item.grams || 80;
     const demand = {};

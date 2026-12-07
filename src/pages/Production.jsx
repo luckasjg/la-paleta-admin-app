@@ -38,6 +38,9 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useRole } from '@/lib/useRole';
 import TraysCsvExport from '@/components/production/TraysCsvExport';
 import SupplyConsumptionReport from '@/components/consumption/SupplyConsumptionReport';
+import IceCreamIncidentDialog from '@/components/production/IceCreamIncidentDialog';
+import SuspendedTraysPanel from '@/components/production/SuspendedTraysPanel';
+import ReprocessTrayDialog from '@/components/production/ReprocessTrayDialog';
 
 export default function Production() {
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -49,17 +52,20 @@ export default function Production() {
   const [mergeOpen, setMergeOpen] = useState(false);
   const [selectedUtensil, setSelectedUtensil] = useState('');
   const [masterOpen, setMasterOpen] = useState(false);
+  const [incidentOpen, setIncidentOpen] = useState(false);
+  const [reprocessTray, setReprocessTray] = useState(null);
   const qc = useQueryClient();
   const { isAdmin } = useRole();
 
   const { data: trays = [] } = useQuery({
     queryKey: ['trays'],
     queryFn: async () => {
-      const [active, exhausted] = await Promise.all([
+      const [active, suspended, exhausted] = await Promise.all([
         base44.entities.Tray.filter({ status: 'activa' }, '-created_date', 1000),
+        base44.entities.Tray.filter({ status: 'suspendida' }, '-created_date', 200),
         base44.entities.Tray.filter({ status: 'agotada' }, '-created_date', 50),
       ]);
-      return [...active, ...exhausted];
+      return [...active, ...suspended, ...exhausted];
     },
   });
 
@@ -153,6 +159,7 @@ export default function Production() {
   });
 
   const activeTrays = trays.filter(t => t.status === 'activa');
+  const suspendedTrays = trays.filter(t => t.status === 'suspendida');
   const exhaustedTrays = trays.filter(t => t.status === 'agotada');
   const byOldest = (a, b) => String(a.production_date || '').localeCompare(String(b.production_date || ''));
   const vitrineTrays = activeTrays.filter(t => t.in_vitrine).sort(byOldest);
@@ -169,13 +176,20 @@ export default function Production() {
         title="Producción"
         description="Registro de bandejas y control de producción"
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {isAdmin && (
               <Button variant="outline" asChild>
                 <Link to="/produccion/historial"><History className="h-4 w-4 mr-2" /> Historial</Link>
               </Button>
             )}
             {isAdmin && <TraysCsvExport />}
+            <Button
+              variant="outline"
+              className="border-amber-300 text-amber-800 hover:bg-amber-50"
+              onClick={() => setIncidentOpen(true)}
+            >
+              <AlertTriangle className="h-4 w-4 mr-2 text-amber-600" /> Reportar Incidente
+            </Button>
             <Button variant="outline" onClick={() => setMergeOpen(true)}>
               <Merge className="h-4 w-4 mr-2" /> Unir bandejas
             </Button>
@@ -205,6 +219,12 @@ export default function Production() {
           </TabsContent>
         )}
         <TabsContent value="bandejas" className="space-y-6 mt-4">
+
+      {/* Helados Suspendidos (Pendientes de Reproceso) */}
+      <SuspendedTraysPanel
+        suspendedTrays={suspendedTrays}
+        onReprocess={setReprocessTray}
+      />
 
       {/* Vitrina — destacada */}
       <div className="rounded-xl border-l-4 border-primary bg-primary/5 p-4">
@@ -347,6 +367,10 @@ export default function Production() {
       <SpentPackageDialog open={consumableDialog} onOpenChange={setConsumableDialog} utensilios={utensilios} />
 
       <IndependentBatchDialog open={dialogOpen} onOpenChange={setDialogOpen} recipes={recipes} supplies={supplies} resolveSupply={resolveSupply} trays={trays} />
+
+      <IceCreamIncidentDialog open={incidentOpen} onOpenChange={setIncidentOpen} trays={activeTrays} supplies={supplies} />
+
+      <ReprocessTrayDialog tray={reprocessTray} onClose={() => setReprocessTray(null)} supplies={supplies} />
     </div>
   );
 }

@@ -28,11 +28,12 @@ export default function DispatchKDS() {
     refetchInterval: 5000,
   });
 
-  const { data: trays = [] } = useQuery({
+  const { data: rawTrays = [] } = useQuery({
     queryKey: ['trays', 'vitrine'],
     queryFn: () => base44.entities.Tray.filter({ status: 'activa', in_vitrine: true }),
     refetchInterval: 10000,
   });
+  const trays = rawTrays.filter(t => t.status === 'activa' && t.in_vitrine === true);
 
   const { data: products = [] } = useQuery({
     queryKey: ['products'],

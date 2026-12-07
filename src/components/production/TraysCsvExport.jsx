@@ -14,17 +14,23 @@ export default function TraysCsvExport() {
     setBusy(true);
     const trays = await base44.entities.Tray.list('-created_date', 5000).finally(() => setBusy(false));
     const head = ['Sabor', 'Estado', 'Ubicación', 'Gramos restantes', 'Primera producción', 'Última producción', 'Agotada el'];
-    const order = { activa: 0, agotada: 1 };
+    const order = { activa: 0, suspendida: 1, agotada: 2, desechada: 3 };
+    const statusLabel = {
+      activa: 'Activa',
+      suspendida: 'Suspendida',
+      agotada: 'Agotada',
+      desechada: 'Desechada',
+    };
     const rows = [...trays]
-      .sort((a, b) => (order[a.status] ?? 2) - (order[b.status] ?? 2) || (a.recipe_name || '').localeCompare(b.recipe_name || ''))
+      .sort((a, b) => (order[a.status] ?? 4) - (order[b.status] ?? 4) || (a.recipe_name || '').localeCompare(b.recipe_name || ''))
       .map(t => [
         t.recipe_name || '—',
-        t.status === 'agotada' ? 'Agotada' : 'Activa',
-        t.status === 'agotada' ? '—' : (t.in_vitrine ? 'Vitrina' : 'Depósito'),
+        statusLabel[t.status] || t.status || 'Activa',
+        t.status === 'activa' ? (t.in_vitrine ? 'Vitrina' : 'Depósito') : (t.incident_location || '—'),
         Math.round(Number(t.remaining_grams) || 0),
         d(t.first_production_date || t.production_date),
         d(t.production_date),
-        t.status === 'agotada' ? d(t.closed_at, 'DD/MM/YYYY HH:mm') : '—',
+        t.status === 'agotada' || t.status === 'desechada' ? d(t.closed_at, 'DD/MM/YYYY HH:mm') : '—',
       ]);
     const csv = [head, ...rows].map(r => r.map(esc).join(',')).join('\n');
     downloadCsv(csv, `bandejas_${moment().format('YYYY-MM-DD')}.csv`);

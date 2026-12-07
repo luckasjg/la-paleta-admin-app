@@ -46,9 +46,9 @@ export default function IceCreamAudit({ activeTrays = [], todaySales = [], shift
     return map;
   }, [todaySales]);
 
-  // Sólo se auditan las bandejas que están en vitrina (las que realmente se venden)
+  // Sólo se auditan las bandejas activas que están en vitrina (excluye suspendidas/desechadas)
   const vitrineTrays = useMemo(
-    () => activeTrays.filter(t => t.in_vitrine === true),
+    () => activeTrays.filter(t => t.status === 'activa' && t.in_vitrine === true),
     [activeTrays]
   );
 

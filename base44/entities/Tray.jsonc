@@ -26,7 +26,9 @@
       "type": "string",
       "enum": [
         "activa",
-        "agotada"
+        "agotada",
+        "suspendida",
+        "desechada"
       ],
       "description": "Estado de la bandeja"
     },
@@ -58,7 +60,34 @@
     "closed_at": {
       "type": "string",
       "format": "date-time",
-      "description": "Momento en que la bandeja qued\u00f3 agotada"
+      "description": "Momento en que la bandeja qued\u00f3 agotada o desechada"
+    },
+    "incident_reason": {
+      "type": "string",
+      "description": "Motivo del incidente que suspendi\u00f3 o desech\u00f3 la bandeja"
+    },
+    "incident_date": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora del incidente reportado"
+    },
+    "incident_location": {
+      "type": "string",
+      "description": "Ubicaci\u00f3n de la bandeja al momento del incidente (Almac\u00e9n / Vitrina)"
+    },
+    "incident_notes": {
+      "type": "string",
+      "description": "Notas adicionales del incidente"
+    },
+    "reprocess_count": {
+      "type": "number",
+      "default": 0,
+      "description": "Cantidad de veces que la bandeja fue reprocesada y restaurada"
+    },
+    "last_reprocessed_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora del \u00faltimo reproceso"
     },
     "real_cost_total": {
       "type": "number",

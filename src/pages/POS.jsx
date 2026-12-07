@@ -144,10 +144,12 @@ export default function POS() {
     queryFn: () => base44.entities.Product.list(),
   });
 
-  const { data: trays = [] } = useQuery({
-    queryKey: ['trays'],
+  const { data: rawTrays = [] } = useQuery({
+    queryKey: ['trays', 'active'],
     queryFn: () => base44.entities.Tray.filter({ status: 'activa' }),
   });
+  // Excluye estrictamente bandejas suspendidas, desechadas o agotadas.
+  const trays = rawTrays.filter(t => t.status === 'activa');
 
   const { data: recipes = [] } = useQuery({
     queryKey: ['recipes'],
@@ -1184,7 +1186,7 @@ export default function POS() {
                   <SearchableCombobox
                     value={fl.tray_id}
                     onChange={v => updateFlavorSlot(idx, 'tray_id', v)}
-                    options={trays.filter(t => t.in_vitrine === true).map(t => {
+                    options={trays.filter(t => t.status === 'activa' && t.in_vitrine === true).map(t => {
                       const stock = t.remaining_grams || 0;
                       const premium = traySurchargePerGram(t.id) > 0;
                       return {
