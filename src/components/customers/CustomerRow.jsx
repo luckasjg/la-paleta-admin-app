@@ -3,6 +3,7 @@ import { format } from 'date-fns';
 import { Pencil, Trash2, IceCream, Instagram, Check } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import LoyaltyMiniBar from '@/components/customers/loyalty/LoyaltyMiniBar';
+import { formatCedula } from '@/lib/formatCedula';
 
 export default function CustomerRow({ c, standing, onOpen, onEdit, onDelete, onRedeem }) {
   const [busy, setBusy] = useState(false);
@@ -15,7 +16,7 @@ export default function CustomerRow({ c, standing, onOpen, onEdit, onDelete, onR
       <div className="flex-1 min-w-0">
         <p className="font-medium truncate">{c.full_name}</p>
         <p className="text-xs text-muted-foreground truncate flex items-center gap-1">
-          {c.cedula ? `C.I. ${c.cedula} · ` : ''}{c.phone}
+          {c.cedula ? `C.I. ${formatCedula(c.cedula)} · ` : ''}{c.phone}
           {c.instagram && <><span>·</span><Instagram className="h-3 w-3" />@{c.instagram}</>}
         </p>
       </div>

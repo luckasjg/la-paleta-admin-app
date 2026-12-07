@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatCedula } from '@/lib/formatCedula';
 import { Badge } from '@/components/ui/badge';
 import { ChevronDown } from 'lucide-react';
 import moment from 'moment';
@@ -72,7 +73,7 @@ export default function ClosingSaleRow({ sale: s, labels = {}, activeMethod = 'a
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div><span className="text-muted-foreground">Fecha: </span>{moment(s.sale_date).format('DD/MM/YYYY HH:mm')}</div>
             <div><span className="text-muted-foreground">Cajero: </span>{s.staff_name || '—'}</div>
-            <div><span className="text-muted-foreground">Cliente: </span>{s.customer_name ? `${s.customer_name}${s.customer_cedula ? ` · V-${s.customer_cedula}` : ''}` : '—'}</div>
+            <div><span className="text-muted-foreground">Cliente: </span>{s.customer_name ? `${s.customer_name}${s.customer_cedula ? ` · V-${formatCedula(s.customer_cedula)}` : ''}` : '—'}</div>
             <div><span className="text-muted-foreground">Estado: </span>{voided ? `Anulada${s.void_reason ? ` (${s.void_reason})` : ''}` : 'Completada'}</div>
             {s.ticket_number != null && <div><span className="text-muted-foreground">Ticket: </span>#{s.ticket_number}</div>}
             {s.benefit_staff_name && <div className="col-span-2"><span className="text-muted-foreground">Colaborador: </span>{s.benefit_staff_name}</div>}

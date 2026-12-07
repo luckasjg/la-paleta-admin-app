@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserRound, UserX } from 'lucide-react';
+import { formatCedula } from '@/lib/formatCedula';
 
 /** Datos del cliente guardados en la venta, para identificarla al anular o rehacer. */
 export default function SaleCustomerInfo({ sale }) {
@@ -18,7 +19,7 @@ export default function SaleCustomerInfo({ sale }) {
         <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Cliente</p>
         <p className="text-sm font-medium truncate">{sale.customer_name || 'Nombre no registrado'}</p>
         <p className="text-xs font-mono text-muted-foreground">
-          {sale.customer_cedula ? `C.I. ${sale.customer_cedula}` : 'Cédula no registrada'}
+          {sale.customer_cedula ? `C.I. ${formatCedula(sale.customer_cedula)}` : 'Cédula no registrada'}
         </p>
       </div>
     </div>

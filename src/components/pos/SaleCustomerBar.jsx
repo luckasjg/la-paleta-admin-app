@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/badge';
 import CustomerPickerDialog from '@/components/pos/CustomerPickerDialog';
 import EditCustomerNameDialog from '@/components/pos/EditCustomerNameDialog';
 import { touchRecentCustomer } from '@/lib/recentCustomers';
+import { formatCedula } from '@/lib/formatCedula';
 
 // Barra del cliente de la venta en el POS: mostrar, cambiar/asignar y editar su nombre.
 export default function SaleCustomerBar({ saleCustomer, setSaleCustomer, sessionId }) {
@@ -14,7 +15,7 @@ export default function SaleCustomerBar({ saleCustomer, setSaleCustomer, session
     <>
       <div className="mt-3 flex items-center gap-2 text-sm">
         <Badge variant={saleCustomer?.none ? 'outline' : 'secondary'}>
-          {has ? `Cliente: ${saleCustomer.full_name} · V-${saleCustomer.cedula}` : 'Venta sin datos de cliente'}
+          {has ? `Cliente: ${saleCustomer.full_name} · V-${formatCedula(saleCustomer.cedula)}` : 'Venta sin datos de cliente'}
         </Badge>
         <button type="button" className="text-xs underline text-muted-foreground" onClick={() => setPicker(true)}>
           {has ? 'Cambiar cliente' : 'Asignar cliente'}

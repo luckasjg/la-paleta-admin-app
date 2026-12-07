@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { formatCedula } from '@/lib/formatCedula';
 
 export default function EditCustomerNameDialog({ open, onOpenChange, customer, onSaved }) {
   const [name, setName] = useState('');
@@ -35,7 +36,7 @@ export default function EditCustomerNameDialog({ open, onOpenChange, customer, o
           <Label>Nombre y apellido</Label>
           <Input autoFocus value={name} maxLength={80} onChange={(e) => setName(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && save()} />
-          {customer?.cedula && <p className="text-xs text-muted-foreground">V-{customer.cedula}</p>}
+          {customer?.cedula && <p className="text-xs text-muted-foreground">V-{formatCedula(customer.cedula)}</p>}
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>Cancelar</Button>

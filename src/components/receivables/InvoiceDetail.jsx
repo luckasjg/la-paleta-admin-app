@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { HandCoins, UserCog, History } from 'lucide-react';
 import { formatEUR, EUR_PER_USD } from '@/lib/useExchangeRate';
 import SaleItemsList from '@/components/receivables/SaleItemsList';
+import { formatCedula } from '@/lib/formatCedula';
 
 const eur = (usd) => formatEUR((usd || 0) * EUR_PER_USD);
 
@@ -33,7 +34,7 @@ export default function InvoiceDetail({ receivable: r, onAbono, onReassign, canR
     <div className="space-y-3 rounded-lg bg-muted/40 border border-border p-3">
       {history.map((h, i) => (
         <p key={i} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-          <History className="h-3 w-3" /> Reasignada desde: {h.from_customer_name}{h.from_customer_cedula ? ` (${h.from_customer_cedula})` : ''} · {moment(h.reassigned_at).format('DD/MM/YYYY')}{h.reason ? ` · ${h.reason}` : ''}
+          <History className="h-3 w-3" /> Reasignada desde: {h.from_customer_name}{h.from_customer_cedula ? ` (${formatCedula(h.from_customer_cedula)})` : ''} · {moment(h.reassigned_at).format('DD/MM/YYYY')}{h.reason ? ` · ${h.reason}` : ''}
         </p>
       ))}
 

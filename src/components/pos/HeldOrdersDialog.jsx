@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Play, Trash2, BaggageClaim } from 'lucide-react';
 import moment from 'moment';
 import { formatEUR } from '@/lib/useExchangeRate';
+import { formatCedula } from '@/lib/formatCedula';
 
 /**
  * Lista de pedidos estacionados: reanudar o descartar.
@@ -36,7 +37,7 @@ export default function HeldOrdersDialog({ open, onOpenChange, heldOrders, activ
                       ? <p className="text-sm font-medium truncate">{o.name}</p>
                       : <p className="text-sm text-muted-foreground italic">Sin nombre</p>}
                     <p className={`text-xs truncate ${o.customer ? 'font-medium text-primary' : 'text-muted-foreground'}`}>
-                      {o.customer ? `${o.customer.customer_name} · V-${o.customer.customer_cedula}` : 'Sin cliente asignado'}
+                      {o.customer ? `${o.customer.customer_name} · V-${formatCedula(o.customer.customer_cedula)}` : 'Sin cliente asignado'}
                     </p>
                     <p className="text-[11px] text-muted-foreground truncate">
                       {(o.cart || []).map(i => `${i.quantity}× ${i.product_name}`).join(', ')}

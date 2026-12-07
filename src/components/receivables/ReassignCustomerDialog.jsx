@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import { formatEUR, EUR_PER_USD } from '@/lib/useExchangeRate';
 import CustomerSearchList from '@/components/receivables/CustomerSearchList';
 import NewCustomerForm from '@/components/receivables/NewCustomerForm';
+import { formatCedula } from '@/lib/formatCedula';
 
 const eur = (usd) => formatEUR((usd || 0) * EUR_PER_USD);
 
@@ -56,7 +57,7 @@ export default function ReassignCustomerDialog({ receivable: r, open, onOpenChan
           {creating
             ? <NewCustomerForm onCancel={() => setCreating(false)} onCreated={(c) => { setTarget(c); setCreating(false); qc.invalidateQueries({ queryKey: ['customers'] }); }} />
             : <CustomerSearchList selectedId={target?.id} excludeId={r.customer_id} onSelect={setTarget} />}
-          {target && !creating && <p className="text-xs">Seleccionado: <span className="font-semibold">{target.full_name}</span>{target.cedula ? ` (${target.cedula})` : ''}</p>}
+          {target && !creating && <p className="text-xs">Seleccionado: <span className="font-semibold">{target.full_name}</span>{target.cedula ? ` (${formatCedula(target.cedula)})` : ''}</p>}
         </div>
 
         <div className="space-y-1">

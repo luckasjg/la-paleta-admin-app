@@ -6,6 +6,7 @@ import { getCustomerHistory } from '@/lib/customerHistory';
 import CustomerHistoryTab from '@/components/customers/CustomerHistoryTab';
 import LoyaltyTab from '@/components/customers/LoyaltyTab';
 import CouponsTab from '@/components/customers/CouponsTab';
+import { formatCedula } from '@/lib/formatCedula';
 
 export default function CustomerDetailSheet({ customer, onOpenChange }) {
   const { data, isLoading } = useQuery({
@@ -20,7 +21,7 @@ export default function CustomerDetailSheet({ customer, onOpenChange }) {
         {customer && <>
           <SheetHeader className="text-left">
             <SheetTitle>{customer.full_name}</SheetTitle>
-            <p className="text-sm text-muted-foreground">{customer.cedula ? `C.I. ${customer.cedula} · ` : ''}{customer.phone}{customer.instagram ? ` · @${customer.instagram}` : ''}</p>
+            <p className="text-sm text-muted-foreground">{customer.cedula ? `C.I. ${formatCedula(customer.cedula)} · ` : ''}{customer.phone}{customer.instagram ? ` · @${customer.instagram}` : ''}</p>
           </SheetHeader>
           <Tabs defaultValue="historial" className="mt-6">
             <TabsList className="grid grid-cols-3 w-full">

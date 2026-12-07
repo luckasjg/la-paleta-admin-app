@@ -1,6 +1,7 @@
 import React from 'react';
 import { History } from 'lucide-react';
 import { getRecentCustomers } from '@/lib/recentCustomers';
+import { formatCedula } from '@/lib/formatCedula';
 
 export default function RecentCustomers({ sessionId, onPick }) {
   const list = getRecentCustomers(sessionId);
@@ -15,7 +16,7 @@ export default function RecentCustomers({ sessionId, onPick }) {
           <button key={c.id} type="button" onClick={() => onPick(c)}
             className="text-left rounded-lg border px-3 py-2 hover:bg-accent hover:border-primary/40 transition-colors">
             <p className="text-sm font-medium truncate">{c.full_name}</p>
-            <p className="text-[11px] text-muted-foreground font-mono">V-{c.cedula}</p>
+            <p className="text-[11px] text-muted-foreground font-mono">V-{formatCedula(c.cedula)}</p>
           </button>
         ))}
       </div>

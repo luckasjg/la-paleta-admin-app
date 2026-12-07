@@ -3,6 +3,7 @@ import { Eye, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/use-toast';
 import { reminderMessage } from '@/lib/loyaltyStandings';
+import { formatCedula } from '@/lib/formatCedula';
 
 const BAR = { available: 'bg-emerald-500', blocked: 'bg-amber-500', progress: 'bg-primary' };
 
@@ -17,7 +18,7 @@ export default function RankingRow({ rank, customer: c, standing: st, onOpen }) 
       <span className="w-6 text-center text-xs font-semibold text-muted-foreground">{rank}</span>
       <div className="min-w-0 w-48 shrink-0">
         <p className="text-sm font-medium truncate">{c.full_name}</p>
-        <p className="text-[11px] text-muted-foreground truncate">{c.cedula ? `C.I. ${c.cedula}` : c.phone}</p>
+        <p className="text-[11px] text-muted-foreground truncate">{c.cedula ? `C.I. ${formatCedula(c.cedula)}` : c.phone}</p>
       </div>
       <div className="flex-1 min-w-0 space-y-1">
         <div className="flex justify-between gap-2 text-[11px]">
