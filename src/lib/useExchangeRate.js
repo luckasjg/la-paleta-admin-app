@@ -33,8 +33,11 @@ export async function loadRates() {
   return {
     eurVes,
     isManual,
-    lastFetch: map.last_bcv_fetch_at || '',
+    lastFetch: map.eur_rate_updated_at || map.last_bcv_fetch_at || '',
     lastError: map.last_bcv_fetch_error || '',
+    rateSource: map.eur_rate_source || '',
+    rateUpdatedAt: map.eur_rate_updated_at || map.last_bcv_fetch_at || '',
+    bcvError: map.eur_bcv_error || '',
     autoEurVes,
   };
 }
@@ -44,6 +47,9 @@ const FALLBACK = {
   isManual: false,
   lastFetch: '',
   lastError: '',
+  rateSource: '',
+  rateUpdatedAt: '',
+  bcvError: '',
   autoEurVes: DEFAULT_EUR_VES,
 };
 
@@ -79,6 +85,9 @@ export function useExchangeRate() {
     isManual: rates.isManual,
     lastFetch: rates.lastFetch,
     lastError: rates.lastError,
+    rateSource: rates.rateSource,
+    rateUpdatedAt: rates.rateUpdatedAt,
+    bcvError: rates.bcvError,
     autoEurVes: rates.autoEurVes,
     isLoading,
     setRate,
