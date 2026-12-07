@@ -32,10 +32,9 @@ export default function ExchangeRatesCard() {
       const res = await base44.functions.invoke('fetchBcvRates', {});
       if (res.data?.ok) {
         const src = res.data?.eur_rate_source || res.data?.source;
-        if (src === 'BCV directo') toast.success('Tasa actualizada desde BCV directo');
-        else toast.warning(`Tasa actualizada desde ${src || 'Respaldo'} (falló conexión con BCV)`);
+        toast.success(`Tasa actualizada desde ${src || 'BCV'}`);
       } else {
-        toast.error('El BCV no devolvió una tasa nueva. Se conserva la anterior.');
+        toast.error('Todas las fuentes BCV fallaron. Se conserva la tasa anterior en caché.');
       }
       await qc.invalidateQueries({ queryKey: RATES_QUERY_KEY });
     } catch (e) {
@@ -55,6 +54,8 @@ export default function ExchangeRatesCard() {
     }
     setBusy(false);
   };
+
+  const usingCachedFallback = Boolean(lastError);
 
   return (
     <Card>
@@ -78,21 +79,25 @@ export default function ExchangeRatesCard() {
           <div className="rounded-xl border border-border bg-muted/40 p-3 space-y-1.5">
             <p className="text-[11px] uppercase tracking-wide text-muted-foreground">Euro BCV</p>
             <p className="text-xl font-bold font-mono">Bs. {eurVes.toFixed(2)}</p>
-            {rateSource && (
+            {(rateSource || usingCachedFallback) && (
               <div className="flex items-center gap-1.5">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-                    rateSource === 'BCV directo'
-                      ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                      : 'bg-amber-100 text-amber-800 border border-amber-200'
+                    usingCachedFallback
+                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                      : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                   }`}
                 >
                   <span
                     className={`h-1.5 w-1.5 rounded-full ${
-                      rateSource === 'BCV directo' ? 'bg-emerald-600' : 'bg-amber-600'
+                      usingCachedFallback ? 'bg-amber-600' : 'bg-emerald-600'
                     }`}
                   />
-                  {rateSource === 'BCV directo' ? 'BCV directo' : `Respaldo (${rateSource.replace(/^Respaldo\s*/i, '') || 'DolarApi'})`}
+                  {usingCachedFallback
+                    ? rateSource
+                      ? `Caché (${rateSource})`
+                      : 'Valor en caché'
+                    : rateSource}
                 </span>
               </div>
             )}
@@ -103,12 +108,12 @@ export default function ExchangeRatesCard() {
           </div>
         </div>
 
-        {bcvError && (
+        {usingCachedFallback && (
           <div className="rounded-lg border border-amber-300 bg-amber-50/80 px-3 py-2 text-xs text-amber-900 flex items-start gap-2">
             <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
             <div className="min-w-0">
-              <p className="font-medium">Fallo al conectar con BCV directo:</p>
-              <p className="font-mono text-[11px] break-all mt-0.5">{bcvError}</p>
+              <p className="font-medium">No se pudo conectar con ninguna fuente BCV (usando tasa en caché):</p>
+              <p className="font-mono text-[11px] break-all mt-0.5">{bcvError || lastError}</p>
             </div>
           </div>
         )}
@@ -116,7 +121,6 @@ export default function ExchangeRatesCard() {
         <p className="text-xs text-muted-foreground">
           Última consulta:{' '}
           <span className="font-mono">{lastFetch ? moment(lastFetch).format('DD/MM/YYYY HH:mm') : 'nunca'}</span>
-          {lastError ? <span className="text-destructive"> · último error: {lastError}</span> : null}
         </p>
 
         <Button variant="outline" onClick={syncNow} disabled={busy}>
