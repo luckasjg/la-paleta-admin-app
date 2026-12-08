@@ -207,24 +207,28 @@ export default function Production() {
       />
 
       <Tabs defaultValue={isAdmin && new URLSearchParams(window.location.search).get('tab') === 'consumo' ? 'consumo' : 'bandejas'}>
-        {isAdmin && (
-          <TabsList>
-            <TabsTrigger value="bandejas">Bandejas</TabsTrigger>
-            <TabsTrigger value="consumo">Consumo de Insumos</TabsTrigger>
-          </TabsList>
-        )}
+        <TabsList>
+          <TabsTrigger value="bandejas">Bandejas</TabsTrigger>
+          {isAdmin && <TabsTrigger value="consumo">Consumo de Insumos</TabsTrigger>}
+          <TabsTrigger value="suspendidos" className="gap-1.5">
+            Helados suspendidos
+            {suspendedTrays.length > 0 && (
+              <Badge className="h-5 px-1.5 bg-amber-200 text-amber-900 hover:bg-amber-200">{suspendedTrays.length}</Badge>
+            )}
+          </TabsTrigger>
+        </TabsList>
+        <TabsContent value="suspendidos" className="mt-4">
+          <SuspendedTraysPanel
+            suspendedTrays={suspendedTrays}
+            onReprocess={setReprocessTray}
+          />
+        </TabsContent>
         {isAdmin && (
           <TabsContent value="consumo" className="mt-4">
             <SupplyConsumptionReport supplies={supplies} />
           </TabsContent>
         )}
         <TabsContent value="bandejas" className="space-y-6 mt-4">
-
-      {/* Helados Suspendidos (Pendientes de Reproceso) */}
-      <SuspendedTraysPanel
-        suspendedTrays={suspendedTrays}
-        onReprocess={setReprocessTray}
-      />
 
       {/* Vitrina — destacada */}
       <div className="rounded-xl border-l-4 border-primary bg-primary/5 p-4">

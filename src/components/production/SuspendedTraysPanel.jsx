@@ -7,7 +7,14 @@ import moment from 'moment';
 import { fmtQty } from '@/lib/formatQty';
 
 export default function SuspendedTraysPanel({ suspendedTrays = [], onReprocess }) {
-  if (!suspendedTrays.length) return null;
+  if (!suspendedTrays.length) {
+    return (
+      <Card className="p-8 flex flex-col items-center text-center">
+        <AlertTriangle className="h-8 w-8 text-muted-foreground/50 mb-2" />
+        <p className="text-muted-foreground text-sm">No hay helados suspendidos pendientes de reproceso.</p>
+      </Card>
+    );
+  }
 
   return (
     <div className="rounded-xl border-l-4 border-amber-500 bg-amber-50/70 p-4 space-y-3">
