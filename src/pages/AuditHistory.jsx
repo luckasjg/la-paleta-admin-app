@@ -14,6 +14,7 @@ import PageHeader from '@/components/shared/PageHeader';
 import StatCard from '@/components/shared/StatCard';
 import AuditDetailDialog from '@/components/audits/AuditDetailDialog';
 import AuditPrintReport from '@/components/audits/AuditPrintReport';
+import { printWithName } from '@/lib/reportFileName';
 
 const shiftLabel = (s) => s === 'manana' ? 'Mañana' : s === 'tarde' ? 'Tarde' : s === 'noche' ? 'Noche' : '—';
 
@@ -57,7 +58,7 @@ export default function AuditHistory() {
 
   const handlePrint = (audit) => {
     setPrintAudit(audit);
-    setTimeout(() => window.print(), 50);
+    setTimeout(() => printWithName('Auditoria'), 50);
   };
 
   return (

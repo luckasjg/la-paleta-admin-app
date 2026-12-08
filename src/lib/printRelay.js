@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import moment from 'moment';
 import { toast } from 'sonner';
 import { RELAY_PORT, getRelayToken } from '@/lib/printRelaySource';
+import { printWithName } from '@/lib/reportFileName';
 
 const RELAY_URL = `http://localhost:${RELAY_PORT}`;
 
@@ -73,7 +74,7 @@ export async function printComanda(data) {
     return true;
   } catch {
     toast.info('Relay local no activo — usando el diálogo de impresión');
-    window.print();
+    printWithName('Comanda');
     return false;
   }
 }

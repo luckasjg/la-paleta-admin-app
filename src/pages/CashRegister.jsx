@@ -44,6 +44,7 @@ import { computeCurrencyBreakdown, vesToUsd } from '@/lib/cashCurrencyBreakdown'
 import CurrencyBreakdownTable from '@/components/cashregister/CurrencyBreakdownTable';
 import HistoricalSaleButton from '@/components/cashregister/HistoricalSaleButton';
 import { useRegisterSales, fetchSalesForRegister } from '@/lib/registerSales';
+import { printWithName } from '@/lib/reportFileName';
 
 export default function CashRegister() {
   const { isAdmin } = useRole();
@@ -362,7 +363,7 @@ export default function CashRegister() {
       register: openRegister || null,
       refunds: getRefundsForRegister(openRegister),
     });
-    setTimeout(() => window.print(), 50);
+    setTimeout(() => printWithName('Caja'), 50);
   };
 
   const reprintRegister = async (register) => {
@@ -379,7 +380,7 @@ export default function CashRegister() {
       register,
       refunds: getRefundsForRegister(register),
     });
-    setTimeout(() => window.print(), 50);
+    setTimeout(() => printWithName('Caja'), 50);
   };
 
   return (

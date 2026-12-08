@@ -1,3 +1,5 @@
+import { reportFileName } from '@/lib/reportFileName';
+
 // Exporta el desglose de costos de las recetas a un archivo CSV
 // compatible con Excel (incluye BOM UTF-8 y separador ';' para Excel ES).
 
@@ -82,9 +84,8 @@ export function exportRecipesToCSV(recipes, supplies) {
   const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
-  const date = new Date().toISOString().slice(0, 10);
   link.href = url;
-  link.download = `recetas_costos_${date}.csv`;
+  link.download = reportFileName('Recetas', 'csv');
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);

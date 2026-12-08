@@ -4,6 +4,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Download } from 'lucide-react';
 import { weeksOf, weekLabel, buildProductionCsv, downloadCsv } from '@/lib/productionCsv';
+import { reportFileName } from '@/lib/reportFileName';
 
 export default function WeeklyCsvExport({ items }) {
   const weeks = useMemo(() => weeksOf(items), [items]);
@@ -12,8 +13,7 @@ export default function WeeklyCsvExport({ items }) {
 
   const exportCsv = () => {
     const sorted = [...selected].sort();
-    const name = sorted.length === 1 ? sorted[0] : `${sorted[0]}_a_${sorted[sorted.length - 1]}`;
-    downloadCsv(buildProductionCsv(items, sorted), `produccion_semanas_${name}.csv`);
+    downloadCsv(buildProductionCsv(items, sorted), reportFileName('Produccion-Historial', 'csv'));
   };
 
   return (

@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Download } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { downloadCsv } from '@/lib/productionCsv';
+import { reportFileName } from '@/lib/reportFileName';
 
 const esc = (v) => { const s = String(v ?? ''); return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const d = (v, f = 'DD/MM/YYYY') => (v ? moment(v).format(f) : '—');
@@ -33,7 +34,7 @@ export default function TraysCsvExport() {
         t.status === 'agotada' || t.status === 'desechada' ? d(t.closed_at, 'DD/MM/YYYY HH:mm') : '—',
       ]);
     const csv = [head, ...rows].map(r => r.map(esc).join(',')).join('\n');
-    downloadCsv(csv, `bandejas_${moment().format('YYYY-MM-DD')}.csv`);
+    downloadCsv(csv, reportFileName('Produccion-Bandejas', 'csv'));
   };
 
   return (

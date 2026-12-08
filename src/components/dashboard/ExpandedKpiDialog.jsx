@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { FileDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import moment from 'moment';
+import { reportFileName } from '@/lib/reportFileName';
 import { KPI_VIEWS } from './kpiRegistry';
 import { exportElementToPdf, waitForRender } from '@/lib/dashboardPdf';
 
@@ -23,7 +24,7 @@ export default function ExpandedKpiDialog({ viewKey, ctx, onClose }) {
       await exportElementToPdf(contentRef.current, {
         title: `${view.title} — ${subtitle}`,
         subtitle: moment().format('DD/MM/YYYY'),
-        fileName: `${view.title.replace(/[^\w]+/g, '_')}_${moment().format('YYYYMMDD')}.pdf`,
+        fileName: reportFileName(`Dashboard-${view.title}`, 'pdf'),
       });
       toast.success('PDF descargado');
     } catch (e) {

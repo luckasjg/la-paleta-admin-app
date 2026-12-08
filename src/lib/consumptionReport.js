@@ -1,6 +1,7 @@
 import moment from 'moment';
 import { formatVET } from '@/lib/vetTime';
 import { LOCATION_LABEL } from '@/lib/stockHelpers';
+import { reportFileName } from '@/lib/reportFileName';
 
 const VET = -240; // Caracas UTC-4
 
@@ -65,7 +66,7 @@ export function exportConsumptionCSV(groups, rangeLabel) {
   const blob = new Blob([`\uFEFF${lines.join('\n')}`], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `consumo-insumos-${moment().format('YYYYMMDD-HHmm')}.csv`;
+  a.download = reportFileName('Produccion-Consumo', 'csv');
   a.click();
   URL.revokeObjectURL(a.href);
 }

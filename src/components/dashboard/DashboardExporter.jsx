@@ -6,7 +6,7 @@ import {
 } from '@/components/ui/dialog';
 import { FileDown, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
-import moment from 'moment';
+import { reportFileName } from '@/lib/reportFileName';
 import { KPI_VIEWS } from './kpiRegistry';
 import DashboardPdfReport from './DashboardPdfReport';
 import { exportDashboardToPdf, waitForRender } from '@/lib/dashboardPdf';
@@ -69,7 +69,7 @@ export default function DashboardExporter({ ctx }) {
             element: refs.current[key],
           })),
           periodLabel: ctx.monthLabel,
-          fileName: `Dashboard_LaPaleta_${moment({ year: ctx.selectedYear, month: ctx.selectedMonth }).format('MM-YYYY')}.pdf`,
+          fileName: reportFileName('Dashboard', 'pdf'),
         });
         if (!cancelled) toast.success('PDF del dashboard descargado');
       } catch (e) {
