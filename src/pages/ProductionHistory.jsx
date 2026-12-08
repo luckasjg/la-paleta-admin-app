@@ -26,6 +26,10 @@ export default function ProductionHistory() {
     queryKey: ['consumption_adjustments'],
     queryFn: () => base44.entities.InventoryAdjustment.filter({ reason: CONSUMPTION_REASON }, 'created_date', 5000),
   });
+  const incidentSupplyMovements = useQuery({
+    queryKey: ['incident_supply_adjustments'],
+    queryFn: () => base44.entities.InventoryAdjustment.filter({ reference_label: 'Incidente · Insumo perdido' }, '-created_date', 500),
+  });
   const independents = useQuery({ queryKey: ['independent_batches'], queryFn: () => base44.entities.IndependentBatch.list('-created_date', 200) });
   const isLoading = events.isLoading || batches.isLoading || trays.isLoading || independents.isLoading;
 
@@ -36,11 +40,15 @@ export default function ProductionHistory() {
   const ctx = useMemo(() => {
     const movementsByRef = {};
     (movements.data || []).forEach(m => { (movementsByRef[m.reference_id] ||= []).push(m); });
+    const incidentSuppliesByRef = {};
+    (incidentSupplyMovements.data || []).forEach(m => {
+      if (m.audit_finding_key) (incidentSuppliesByRef[m.audit_finding_key] ||= []).push(m);
+    });
     return {
-      trays: trays.data || [], recipes: recipes.data || [], movementsByRef,
+      trays: trays.data || [], recipes: recipes.data || [], movementsByRef, incidentSuppliesByRef,
       suppliesById: Object.fromEntries((supplies.data || []).map(s => [s.id, s])),
     };
-  }, [movements.data, trays.data, recipes.data, supplies.data]);
+  }, [movements.data, incidentSupplyMovements.data, trays.data, recipes.data, supplies.data]);
   const visible = filterHistory(items, filters);
   const audit = (it) => (movements.isLoading || recipes.isLoading ? null : <HistoryAudit item={it} ctx={ctx} />);
 

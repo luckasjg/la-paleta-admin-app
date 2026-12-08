@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import moment from 'moment';
 import { getStockAt } from '@/lib/stockHelpers';
 import { deductWithLog, makeProductionRef } from '@/lib/deductionLog';
+import { resolveTrayCostPerGram } from '@/lib/trayCost';
 import { displayName } from '@/lib/displayName';
 import { fmtQty } from '@/lib/formatQty';
 import { useRole } from '@/lib/useRole';
@@ -27,13 +28,11 @@ export default function ReprocessTrayDialog({ tray, onClose, supplies = [] }) {
   const [notes, setNotes] = useState('');
 
   const prevGrams = Math.max(0, Number(tray?.remaining_grams) || 0);
-  const prevCostPerGram =
-    Number(tray?.real_cost_per_gram) ||
-    (prevGrams > 0 ? (Number(tray?.real_cost_total) || 0) / prevGrams : 0);
+  const prevCostPerGram = resolveTrayCostPerGram(tray);
   const prevCostTotal =
-    Number.isFinite(Number(tray?.real_cost_total)) && Number(tray?.real_cost_total) > 0
-      ? Number(tray.real_cost_total)
-      : prevCostPerGram * prevGrams;
+    prevCostPerGram > 0
+      ? +(prevCostPerGram * prevGrams).toFixed(4)
+      : (Number(tray?.real_cost_total) || 0);
 
   useEffect(() => {
     if (!tray) return;
@@ -149,13 +148,20 @@ export default function ReprocessTrayDialog({ tray, onClose, supplies = [] }) {
         );
       }
 
-      const addedSuppliesLog = evaluatedIngredients.map(i => ({
-        supply_id: i.supply.id,
-        supply_name: i.supply.name,
-        quantity: i.qty,
-        unit: i.supply.unit || '',
-        cost: +i.cost.toFixed(4),
-      }));
+      const groupedAdded = {};
+      evaluatedIngredients.forEach(i => {
+        const cur = groupedAdded[i.supply.id] || {
+          supply_id: i.supply.id,
+          supply_name: i.supply.name,
+          quantity: 0,
+          unit: i.supply.unit || '',
+          cost: 0,
+        };
+        cur.quantity = +(cur.quantity + i.qty).toFixed(4);
+        cur.cost = +(cur.cost + i.cost).toFixed(4);
+        groupedAdded[i.supply.id] = cur;
+      });
+      const addedSuppliesLog = Object.values(groupedAdded);
 
       const destLabel = destination === 'vitrina' ? 'Vitrina' : 'Almacén';
 

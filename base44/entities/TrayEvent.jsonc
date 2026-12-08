@@ -84,6 +84,50 @@
       "type": "number",
       "description": "Costo de insumos a\u00f1adidos durante el reproceso"
     },
+    "financial_loss_usd": {
+      "type": "number",
+      "description": "Costo financiero perdido (USD) por la merma de helado en el incidente"
+    },
+    "incident_supplies": {
+      "type": "array",
+      "description": "Insumos sueltos perdidos/derramados en el incidente (independientes de la receta original)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "supply_id": {
+            "type": "string"
+          },
+          "supply_name": {
+            "type": "string"
+          },
+          "quantity_change": {
+            "type": "number"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "stock_before": {
+            "type": "number"
+          },
+          "stock_after": {
+            "type": "number"
+          },
+          "cost": {
+            "type": "number"
+          },
+          "created_date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
     "added_supplies": {
       "type": "array",
       "description": "Insumos descontados de Laboratorio al reprocesar la bandeja",

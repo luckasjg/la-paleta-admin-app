@@ -47,6 +47,10 @@ export function batchForEvent(event, tray) {
 }
 
 export function expectedForSingle(event, tray, recipes, suppliesById) {
+  if (event?.type === 'incidente_perdida' || event?.type === 'incidente_suspension') return [];
+  if (event?.type === 'reprocesada_restaurada') {
+    return expectedFromLog(event.added_supplies || [], suppliesById);
+  }
   const batch = batchForEvent(event, tray);
   if (!batch) return [];
   if (batch.deduction_log?.length) return finalize(Object.fromEntries(batch.deduction_log.map(d => [d.supply_id, { ...d }])), suppliesById);

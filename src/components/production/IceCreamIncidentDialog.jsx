@@ -14,6 +14,8 @@ import { toast } from 'sonner';
 import moment from 'moment';
 import { useAdjustmentReasons } from '@/lib/useAdjustmentReasons';
 import { buildStockDelta, getStockAt, LOCATION_LABEL } from '@/lib/stockHelpers';
+import { makeProductionRef } from '@/lib/deductionLog';
+import { resolveTrayCostPerGram } from '@/lib/trayCost';
 import { displayName } from '@/lib/displayName';
 import { fmtQty } from '@/lib/formatQty';
 import { useRole } from '@/lib/useRole';
@@ -158,9 +160,7 @@ export default function IceCreamIncidentDialog({
         const tray = activeTrays.find(t => t.id === row.tray_id);
         if (!tray) return null;
         const prevGrams = Math.max(0, Number(tray.remaining_grams) || 0);
-        const costPerGram =
-          Number(tray.real_cost_per_gram) ||
-          (prevGrams > 0 ? (Number(tray.real_cost_total) || 0) / prevGrams : 0);
+        const costPerGram = resolveTrayCostPerGram(tray);
 
         if (row.action === 'perdida_total') {
           return {
@@ -252,10 +252,62 @@ export default function IceCreamIncidentDialog({
       const dateStr = moment(isoAt).format('YYYY-MM-DD');
       const cleanNotes = notes.trim();
       const reasonStored = reasonValue || 'incidente_helado';
+      const incidentRef = makeProductionRef('INC');
 
-      // 1. Procesar cada bandeja afectada
+      // 1. Procesar insumos / crema sueltos perdidos en el incidente (independientes de la receta original)
+      const incidentSuppliesLog = [];
+      for (const item of evaluatedSupplies) {
+        const { row, supply, qty } = item;
+        const fresh = (await base44.entities.Supply.get(supply.id).catch(() => null)) || supply;
+        const before = getStockAt(fresh, row.location);
+        const effectiveDeduction = fresh.is_infinite ? qty : Math.min(before, qty);
+        let after = before;
+        if (!fresh.is_infinite && effectiveDeduction > 0) {
+          const deltaPayload = buildStockDelta(fresh, row.location, -effectiveDeduction);
+          await base44.entities.Supply.update(fresh.id, deltaPayload);
+          after = row.location === 'warehouse' ? deltaPayload.stock_warehouse : deltaPayload.stock_production;
+        }
+        const unitCost = fresh.cost_per_unit || 0;
+        const totalCost = +(unitCost * qty).toFixed(4);
+        const createdAdj = await base44.entities.InventoryAdjustment.create({
+          type: 'supply',
+          reference_id: fresh.id,
+          reference_name: fresh.name,
+          reference_label: 'Incidente · Insumo perdido',
+          supply_id: fresh.id,
+          supply_name: fresh.name,
+          unit: fresh.unit || '',
+          category: fresh.category || '',
+          location: row.location,
+          quantity_change: -qty,
+          stock_before: before,
+          stock_after: after,
+          unit_cost: unitCost,
+          total_cost: totalCost,
+          reason: reasonStored,
+          audit_finding_key: incidentRef,
+          created_by_name: operator,
+          created_by_email: me?.email || '',
+          notes: `[${LOCATION_LABEL[row.location]} · Incidente ${location}] ${reasonLabelText}${cleanNotes ? ` — ${cleanNotes}` : ''}`,
+        });
+        incidentSuppliesLog.push({
+          id: createdAdj?.id || `${incidentRef}-${fresh.id}`,
+          supply_id: fresh.id,
+          supply_name: fresh.name,
+          quantity_change: -qty,
+          unit: fresh.unit || '',
+          location: row.location,
+          stock_before: before,
+          stock_after: after,
+          cost: totalCost,
+          created_date: createdAdj?.created_date || isoAt,
+        });
+      }
+
+      // 2. Procesar cada bandeja afectada (producto terminado: NO descuenta receta cruda)
       for (const item of evaluatedTrays) {
         const { row, tray, prevGrams, remanente, lostGrams, costPerGram, lostCost } = item;
+        const financialLossUsd = +lostCost.toFixed(2);
         if (row.action === 'perdida_total') {
           await base44.entities.Tray.update(tray.id, {
             remaining_grams: 0,
@@ -263,6 +315,7 @@ export default function IceCreamIncidentDialog({
             in_vitrine: false,
             closed_at: isoAt,
             real_cost_total: 0,
+            real_cost_per_gram: +costPerGram.toFixed(6),
             incident_reason: reasonLabelText,
             incident_date: isoAt,
             incident_location: location,
@@ -277,9 +330,12 @@ export default function IceCreamIncidentDialog({
             grams: -prevGrams,
             remaining_before: prevGrams,
             remaining_after: 0,
+            production_ref: incidentRef,
             incident_reason: reasonLabelText,
             incident_location: location,
             notes: cleanNotes,
+            financial_loss_usd: financialLossUsd,
+            incident_supplies: incidentSuppliesLog,
             operator,
           });
           await base44.entities.InventoryAdjustment.create({
@@ -294,6 +350,7 @@ export default function IceCreamIncidentDialog({
             stock_after: 0,
             unit_cost: +costPerGram.toFixed(6),
             total_cost: +lostCost.toFixed(4),
+            audit_finding_key: incidentRef,
             created_by_name: operator,
             created_by_email: me?.email || '',
             notes: `[Incidente · ${location} · Desechada] ${reasonLabelText}${cleanNotes ? ` — ${cleanNotes}` : ''}`,
@@ -320,9 +377,12 @@ export default function IceCreamIncidentDialog({
             grams: -lostGrams,
             remaining_before: prevGrams,
             remaining_after: remanente,
+            production_ref: incidentRef,
             incident_reason: reasonLabelText,
             incident_location: location,
             notes: cleanNotes,
+            financial_loss_usd: financialLossUsd,
+            incident_supplies: incidentSuppliesLog,
             operator,
           });
           await base44.entities.InventoryAdjustment.create({
@@ -337,52 +397,19 @@ export default function IceCreamIncidentDialog({
             stock_after: remanente,
             unit_cost: +costPerGram.toFixed(6),
             total_cost: +lostCost.toFixed(4),
+            audit_finding_key: incidentRef,
             created_by_name: operator,
             created_by_email: me?.email || '',
             notes: `[Incidente · ${location} · Suspendida, quedan ${fmtQty(remanente)}g] ${reasonLabelText}${cleanNotes ? ` — ${cleanNotes}` : ''}`,
           });
         }
       }
-
-      // 2. Procesar insumos / crema perdidos en el incidente (agrupados por insumo+ubicación)
-      for (const item of evaluatedSupplies) {
-        const { row, supply, qty } = item;
-        const fresh = (await base44.entities.Supply.get(supply.id).catch(() => null)) || supply;
-        const before = getStockAt(fresh, row.location);
-        const effectiveDeduction = fresh.is_infinite ? qty : Math.min(before, qty);
-        let after = before;
-        if (!fresh.is_infinite && effectiveDeduction > 0) {
-          const deltaPayload = buildStockDelta(fresh, row.location, -effectiveDeduction);
-          await base44.entities.Supply.update(fresh.id, deltaPayload);
-          after = row.location === 'warehouse' ? deltaPayload.stock_warehouse : deltaPayload.stock_production;
-        }
-        const unitCost = fresh.cost_per_unit || 0;
-        await base44.entities.InventoryAdjustment.create({
-          type: 'supply',
-          reference_id: fresh.id,
-          reference_name: fresh.name,
-          reference_label: 'Incidente · Insumo perdido',
-          supply_id: fresh.id,
-          supply_name: fresh.name,
-          unit: fresh.unit || '',
-          category: fresh.category || '',
-          location: row.location,
-          quantity_change: -qty,
-          stock_before: before,
-          stock_after: after,
-          unit_cost: unitCost,
-          total_cost: +(unitCost * qty).toFixed(4),
-          reason: reasonStored,
-          created_by_name: operator,
-          created_by_email: me?.email || '',
-          notes: `[${LOCATION_LABEL[row.location]} · Incidente ${location}] ${reasonLabelText}${cleanNotes ? ` — ${cleanNotes}` : ''}`,
-        });
-      }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['trays'] });
       qc.invalidateQueries({ queryKey: ['tray_events'] });
       qc.invalidateQueries({ queryKey: ['adjustments'] });
+      qc.invalidateQueries({ queryKey: ['incident_supply_adjustments'] });
       qc.invalidateQueries({ queryKey: ['supplies'] });
       const parts = [];
       if (summary.discarded) parts.push(`${summary.discarded} desechada(s)`);

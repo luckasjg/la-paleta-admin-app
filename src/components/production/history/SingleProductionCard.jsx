@@ -3,7 +3,8 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import moment from 'moment';
 import { formatVET } from '@/lib/vetTime';
-import { fmtG } from '@/components/production/history/fmt';
+import { fmtG, fmtUsd } from '@/components/production/history/fmt';
+import { resolveTrayCostPerGram } from '@/lib/trayCost';
 
 const MODE = {
   nueva: { label: 'Bandeja Nueva', cls: 'bg-green-100 text-green-700' },
@@ -21,9 +22,19 @@ const NON_PRODUCTION_TYPES = new Set([
   'reprocesada_restaurada',
 ]);
 
+const INCIDENT_TYPES = new Set(['incidente_perdida', 'incidente_suspension']);
+
 export default function SingleProductionCard({ item, audit }) {
   const e = item.event;
   const mode = MODE[e.type] || MODE.nueva;
+  const isIncident = INCIDENT_TYPES.has(e.type);
+  const lostGrams = Math.abs(Number(e.grams) || 0);
+  const financialLossUsd = isIncident
+    ? (e.financial_loss_usd != null
+        ? Number(e.financial_loss_usd)
+        : +(lostGrams * resolveTrayCostPerGram(item.tray)).toFixed(2))
+    : null;
+
   return (
     <Card className="p-4 space-y-3 text-sm">
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
@@ -37,9 +48,29 @@ export default function SingleProductionCard({ item, audit }) {
           <span className="text-xs text-muted-foreground">· {e.incident_reason}</span>
         )}
       </div>
-      <span className="font-mono font-semibold">{fmtG(e.grams)}</span>
-      {e.remaining_after != null && <span className="text-xs text-muted-foreground">quedó {fmtG(e.remaining_after)}</span>}
-      <span className="text-xs text-muted-foreground">
+
+      {isIncident ? (
+        <span className="font-mono font-semibold text-destructive whitespace-nowrap">
+          Merma: -{Math.round(lostGrams).toLocaleString('es-VE')}g
+          {(e.financial_loss_usd != null || (financialLossUsd || 0) > 0) && (
+            <span className="ml-1.5">· Costo perdido: {fmtUsd(financialLossUsd)}</span>
+          )}
+        </span>
+      ) : (
+        <span className="font-mono font-semibold whitespace-nowrap">
+          {e.type === 'reprocesada_restaurada' && (Number(e.grams) || 0) > 0 ? `+${fmtG(e.grams)}` : fmtG(e.grams)}
+          {e.type === 'reprocesada_restaurada' && Number(e.added_cost) > 0 && (
+            <span className="ml-1.5 text-xs font-normal text-muted-foreground">
+              · Insumos: {fmtUsd(e.added_cost)}
+            </span>
+          )}
+        </span>
+      )}
+
+      {e.remaining_after != null && (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">quedó {fmtG(e.remaining_after)}</span>
+      )}
+      <span className="text-xs text-muted-foreground whitespace-nowrap">
         {item.at ? `${formatVET(item.at)} (hora VE)` : moment(e.date).format('DD/MM/YYYY')}
         {e.operator ? ` · ${e.operator}` : ''}
       </span>
