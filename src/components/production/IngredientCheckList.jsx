@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import IngredientRow from '@/components/production/IngredientRow';
 import SubstituteDialog from '@/components/production/SubstituteDialog';
 import ExtraSupplyAdder from '@/components/production/ExtraSupplyAdder';
+import { useRole } from '@/lib/useRole';
 
 /**
  * Paso 1 — Mezcla base del lote: cada ingrediente puede omitirse, ajustarse
@@ -21,6 +22,7 @@ export default function IngredientCheckList({
   onVariation,
 }) {
   const [subRow, setSubRow] = useState(null);
+  const { isAdmin } = useRole();
   const missingCount = plan.filter((r) => r.missing).length;
   const nameOf = (id) => supplies.find((s) => s.id === id)?.name || '?';
 
@@ -34,7 +36,7 @@ export default function IngredientCheckList({
             ? <><AlertTriangle className="h-4 w-4" /> Mezcla base · faltan {missingCount}</>
             : <><CheckCircle2 className="h-4 w-4" /> Mezcla base · inventario suficiente</>}
         </span>
-        {plan.length > 0 && <span className="text-xs font-mono opacity-80">Costo base: ${realCost.toFixed(2)}</span>}
+        {isAdmin && plan.length > 0 && <span className="text-xs font-mono opacity-80">Costo base: ${realCost.toFixed(2)}</span>}
       </div>
 
       <div className="divide-y divide-border max-h-80 overflow-y-auto">

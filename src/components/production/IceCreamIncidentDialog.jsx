@@ -16,6 +16,7 @@ import { useAdjustmentReasons } from '@/lib/useAdjustmentReasons';
 import { buildStockDelta, getStockAt, LOCATION_LABEL } from '@/lib/stockHelpers';
 import { displayName } from '@/lib/displayName';
 import { fmtQty } from '@/lib/formatQty';
+import { useRole } from '@/lib/useRole';
 
 const INCIDENT_PRESET_REASONS = [
   { value: 'falla_congelacion', label: 'Falla de congelación' },
@@ -34,6 +35,7 @@ export default function IceCreamIncidentDialog({
   defaultLocation = 'Almacén',
 }) {
   const qc = useQueryClient();
+  const { isAdmin } = useRole();
   const { reasons: dbReasons } = useAdjustmentReasons();
 
   const [location, setLocation] = useState(defaultLocation);
@@ -670,7 +672,7 @@ export default function IceCreamIncidentDialog({
               {evaluatedSupplies.length > 0 && (
                 <span>Insumos afectados: <strong>{evaluatedSupplies.length}</strong></span>
               )}
-              {summary.totalCost > 0 && (
+              {isAdmin && summary.totalCost > 0 && (
                 <span>Costo estimado pérdida: <strong className="font-mono">${summary.totalCost.toFixed(2)}</strong></span>
               )}
             </div>

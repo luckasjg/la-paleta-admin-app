@@ -5,10 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Trash2 } from 'lucide-react';
 import TrayDestinationPicker from '@/components/production/TrayDestinationPicker';
 import VariegatosPanel from '@/components/production/VariegatosPanel';
+import { useRole } from '@/lib/useRole';
 
 /** Bandeja de salida del lote independiente: destino, variegados propios y peso neto físico. */
 export default function IndependentOutputCard({ index, output, lines, activeTrays, supplies, bypass, costPerGram, canRemove, onChange, onRemove }) {
   const set = (patch) => onChange({ ...output, ...patch });
+  const { isAdmin } = useRole();
   const addExtra = (id) => {
     const s = supplies.find(x => x.id === id);
     if (s) set({ extras: [...output.extras, { key: `x${Date.now()}`, supply_id: s.id, supply_name: s.name, unit: s.unit }] });
@@ -45,7 +47,7 @@ export default function IndependentOutputCard({ index, output, lines, activeTray
         <Input type="number" className="text-base font-semibold" value={output.net || ''} onChange={e => set({ net: parseFloat(e.target.value) || 0 })} />
         <p className="text-[11px] text-muted-foreground">
           Tara descontada.
-          {!bypass && output.net > 0 && costPerGram > 0 && ` Costo asignado: $${(output.net * costPerGram).toFixed(2)} ($${costPerGram.toFixed(4)}/g)`}
+          {isAdmin && !bypass && output.net > 0 && costPerGram > 0 && ` Costo asignado: $${(output.net * costPerGram).toFixed(2)} ($${costPerGram.toFixed(4)}/g)`}
         </p>
       </div>
     </div>

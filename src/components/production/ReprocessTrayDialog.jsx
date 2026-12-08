@@ -15,9 +15,11 @@ import { getStockAt } from '@/lib/stockHelpers';
 import { deductWithLog, makeProductionRef } from '@/lib/deductionLog';
 import { displayName } from '@/lib/displayName';
 import { fmtQty } from '@/lib/formatQty';
+import { useRole } from '@/lib/useRole';
 
 export default function ReprocessTrayDialog({ tray, onClose, supplies = [] }) {
   const qc = useQueryClient();
+  const { isAdmin } = useRole();
   const [ingredientRows, setIngredientRows] = useState([]); // [{ key, supply_id, quantity }]
   const [finalWeight, setFinalWeight] = useState('');
   const [weightTouched, setWeightTouched] = useState(false);
@@ -235,7 +237,7 @@ export default function ReprocessTrayDialog({ tray, onClose, supplies = [] }) {
               <span className="text-amber-950 font-medium">
                 Peso remanente actual: <strong className="font-mono text-sm">{fmtQty(prevGrams)}g</strong>
               </span>
-              {prevCostTotal > 0 && (
+              {isAdmin && prevCostTotal > 0 && (
                 <Badge variant="outline" className="bg-white font-mono">
                   Costo remanente: ${prevCostTotal.toFixed(2)}
                 </Badge>
@@ -300,7 +302,7 @@ export default function ReprocessTrayDialog({ tray, onClose, supplies = [] }) {
                         placeholder="Cantidad"
                       />
                       <span className="text-xs text-muted-foreground">{supply.unit}</span>
-                      {cost > 0 && (
+                      {isAdmin && cost > 0 && (
                         <span className="ml-auto text-xs font-mono text-muted-foreground">
                           +${cost.toFixed(2)}
                         </span>
@@ -405,8 +407,8 @@ export default function ReprocessTrayDialog({ tray, onClose, supplies = [] }) {
           <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 text-xs text-emerald-950 flex flex-wrap gap-x-4 gap-y-1">
             <span>Estado final: <strong>Activa ({destination === 'vitrina' ? 'Vitrina' : 'Almacén'})</strong></span>
             <span>Peso final: <strong className="font-mono">{fmtQty(validFinalWeight)}g</strong></span>
-            <span>Costo total: <strong className="font-mono">${newCostTotal.toFixed(2)}</strong></span>
-            {newCostPerGram > 0 && (
+            {isAdmin && <span>Costo total: <strong className="font-mono">${newCostTotal.toFixed(2)}</strong></span>}
+            {isAdmin && newCostPerGram > 0 && (
               <span>Costo/g: <strong className="font-mono">${newCostPerGram.toFixed(4)}</strong></span>
             )}
           </div>

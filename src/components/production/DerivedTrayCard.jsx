@@ -7,8 +7,10 @@ import SearchableCombobox from '@/components/shared/SearchableCombobox';
 import StepLabel from '@/components/production/StepLabel';
 import ProcessDiffBadge from '@/components/production/ProcessDiffBadge';
 import TrayDestinationPicker from '@/components/production/TrayDestinationPicker';
+import { useRole } from '@/lib/useRole';
 
 export default function DerivedTrayCard({ index, tray, options, recipe, lines, summary, activeTrays = [], isPure = false, onChange, onRemove }) {
+  const { isAdmin } = useRole();
   const set = (patch) => onChange({ ...tray, ...patch });
   const addedGrams = lines.filter(l => l.unit === 'g' || l.unit === 'ml').reduce((s, l) => s + (l.quantity || 0), 0);
   return (
@@ -66,7 +68,7 @@ export default function DerivedTrayCard({ index, tray, options, recipe, lines, s
         <ProcessDiffBadge expected={summary.expected} net={tray.net} />
       </div>
 
-      {recipe && (
+      {isAdmin && recipe && (
         <div className="grid grid-cols-2 gap-2 rounded-md bg-muted/40 p-2 text-xs">
           <div><p className="text-muted-foreground">Costo total</p><p className="font-mono font-semibold">${summary.totalCost.toFixed(2)}</p></div>
           <div><p className="text-muted-foreground">Costo / g</p><p className="font-mono font-semibold">{tray.net > 0 ? `$${summary.costPerGram.toFixed(4)}` : '—'}</p></div>

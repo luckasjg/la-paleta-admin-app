@@ -3,8 +3,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge';
 import { History } from 'lucide-react';
 import moment from 'moment';
+import { useRole } from '@/lib/useRole';
 
 export default function RefillHistoryDialog({ tray, open, onOpenChange }) {
+  const { isAdmin } = useRole();
   const log = [...(tray?.refill_log || [])].reverse();
 
   return (
@@ -47,10 +49,14 @@ export default function RefillHistoryDialog({ tray, open, onOpenChange }) {
                   <span className="font-mono text-right">{(r.remaining_before || 0).toFixed(0)}g</span>
                   <span className="text-muted-foreground">Contenido después</span>
                   <span className="font-mono text-right">{(r.remaining_after || 0).toFixed(0)}g</span>
-                  <span className="text-muted-foreground">Costo del lote</span>
-                  <span className="font-mono text-right">${(r.cost || 0).toFixed(2)}</span>
-                  <span className="text-muted-foreground">Costo por gramo</span>
-                  <span className="font-mono text-right">${(r.cost_per_gram || 0).toFixed(4)}</span>
+                  {isAdmin && (
+                    <>
+                      <span className="text-muted-foreground">Costo del lote</span>
+                      <span className="font-mono text-right">${(r.cost || 0).toFixed(2)}</span>
+                      <span className="text-muted-foreground">Costo por gramo</span>
+                      <span className="font-mono text-right">${(r.cost_per_gram || 0).toFixed(4)}</span>
+                    </>
+                  )}
                 </div>
                 {r.process_loss_grams != null && (
                   <p className={`text-xs ${r.process_loss_grams < 0 ? 'text-sky-700' : 'text-muted-foreground'}`}>

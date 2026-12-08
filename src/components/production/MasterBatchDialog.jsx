@@ -21,9 +21,11 @@ import { buildStockDelta, LOCATION_LABEL } from '@/lib/stockHelpers';
 import { buildDerivedLines, derivedTraySummary, aggregateDeductions, splitEvenly, BALANCE_TOLERANCE_G } from '@/lib/masterBatch';
 import { gramsOf } from '@/lib/productionHistory';
 import { deductWithLog } from '@/lib/deductionLog';
+import { useRole } from '@/lib/useRole';
 
 export default function MasterBatchDialog({ open, onOpenChange, recipes, supplies, resolveSupply, trays: existingTrays = [] }) {
   const qc = useQueryClient();
+  const { isAdmin } = useRole();
   const [baseId, setBaseId] = useState('');
   const [multiplier, setMultiplier] = useState(1);
   const [sourceLocation, setSourceLocation] = useState('production');
@@ -231,10 +233,10 @@ export default function MasterBatchDialog({ open, onOpenChange, recipes, supplie
                   onClearSubstitute={(i) => setSubstitutions(p => { const n = { ...p }; delete n[i]; return n; })}
                   onTogglePreferred={(i, v) => setSubstitutions(p => ({ ...p, [i]: { ...p[i], save_preferred: v } }))}
                   onVariation={(i, v) => setVariations(p => { const n = { ...p }; if (v) n[i] = v; else delete n[i]; return n; })} />
-                <div className="grid grid-cols-3 gap-2 rounded-lg border bg-muted/30 p-3 text-sm">
+                <div className={`grid ${isAdmin ? 'grid-cols-3' : 'grid-cols-1'} gap-2 rounded-lg border bg-muted/30 p-3 text-sm`}>
                   <div><p className="text-xs text-muted-foreground">Peso teórico base</p><p className="font-mono font-semibold">{baseWeight.toFixed(1)}g</p></div>
-                  <div><p className="text-xs text-muted-foreground">Costo real base</p><p className="font-mono font-semibold">${baseCost.toFixed(2)}</p></div>
-                  <div><p className="text-xs text-muted-foreground">Costo / g base</p><p className="font-mono font-semibold">${baseCpg.toFixed(4)}</p></div>
+                  {isAdmin && <div><p className="text-xs text-muted-foreground">Costo real base</p><p className="font-mono font-semibold">${baseCost.toFixed(2)}</p></div>}
+                  {isAdmin && <div><p className="text-xs text-muted-foreground">Costo / g base</p><p className="font-mono font-semibold">${baseCpg.toFixed(4)}</p></div>}
                 </div>
               </>
             )}
