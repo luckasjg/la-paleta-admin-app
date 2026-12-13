@@ -6,6 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { Pencil, ArrowDown, Ban, History } from 'lucide-react';
 import moment from 'moment';
 import RefillHistoryDialog from '@/components/production/RefillHistoryDialog';
+import { useRole } from '@/lib/useRole';
 
 const LEVELS = [
   { min: 40, dot: 'bg-emerald-500', bar: 'bg-emerald-500', label: 'Stock óptimo', text: 'text-emerald-700' },
@@ -17,6 +18,7 @@ export default function VitrineTrayCard({ tray, onEdit, onExhaust, onDemote, bus
   const pct = tray.initial_grams ? Math.max(0, (tray.remaining_grams / tray.initial_grams) * 100) : 0;
   const level = LEVELS.find(l => pct > l.min) || LEVELS[LEVELS.length - 1];
   const [historyOpen, setHistoryOpen] = React.useState(false);
+  const { isAdmin } = useRole();
 
   return (
     <Card className="border-2 border-primary/40 shadow-md">
@@ -48,15 +50,17 @@ export default function VitrineTrayCard({ tray, onEdit, onExhaust, onDemote, bus
           {(tray.refill_count || 0) > 0 && <Badge className="bg-blue-100 text-blue-700">Rellenada ×{tray.refill_count}</Badge>}
         </div>
         <div className="flex gap-2 pt-1">
-          <Button
-            className="flex-1 h-11"
-            variant="destructive"
-            disabled={busy}
-            onClick={() => onExhaust(tray)}
-          >
-            <Ban className="h-4 w-4 mr-1.5" /> Se agotó
-          </Button>
-          <Button variant="outline" className="h-11" disabled={busy} onClick={() => onDemote(tray)}>
+          {isAdmin && (
+            <Button
+              className="flex-1 h-11"
+              variant="destructive"
+              disabled={busy}
+              onClick={() => onExhaust(tray)}
+            >
+              <Ban className="h-4 w-4 mr-1.5" /> Se agotó
+            </Button>
+          )}
+          <Button variant="outline" className={isAdmin ? 'h-11' : 'flex-1 h-11'} disabled={busy} onClick={() => onDemote(tray)}>
             <ArrowDown className="h-4 w-4" />
           </Button>
         </div>
