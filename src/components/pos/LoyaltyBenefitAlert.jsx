@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { getCustomerHistory } from '@/lib/customerHistory';
 import { useShopSetting } from '@/lib/useShopSetting';
 import { getActiveSession } from '@/lib/cashSession';
-import { LOYALTY_KEY, parseRules, computeLoyalty } from '@/lib/loyalty';
+import { LOYALTY_KEY, parseRules, computeLoyalty, benefitLabel } from '@/lib/loyalty';
 
 export default function LoyaltyBenefitAlert({ customer }) {
   const [informed, setInformed] = useState(false);
@@ -34,7 +34,8 @@ export default function LoyaltyBenefitAlert({ customer }) {
   });
 
   if (isLoading || !data || redeemed === undefined) return null;
-  const l = computeLoyalty(data.entries, parseRules(value));
+  const rules = parseRules(value);
+  const l = computeLoyalty(data.entries, rules);
   const available = l.unlockedLevels - redeemed;
   if (available < 1) return null;
 
@@ -43,6 +44,7 @@ export default function LoyaltyBenefitAlert({ customer }) {
       <Gift className="h-8 w-8 text-amber-600 shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="font-bold text-amber-900">¡{customer.full_name} tiene un beneficio de fidelidad!</p>
+        <p className="text-base font-semibold text-amber-900">Beneficio: {benefitLabel(rules)}</p>
         <p className="text-sm text-amber-800">
           {available} beneficio(s) disponible(s) · {l.paidPoints} puntos pagados.
           {informed ? ' ✓ Cliente informado.' : ' Infórmale al cliente.'}

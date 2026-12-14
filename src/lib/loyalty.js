@@ -1,6 +1,8 @@
 export const LOYALTY_KEY = 'loyalty_rules';
-export const DEFAULT_RULES = { points_per_eur: 1, min_visit_eur: 0 };
+export const DEFAULT_RULES = { points_per_eur: 1, min_visit_eur: 0, discount_pct: 10 };
 export const LEVEL_POINTS = 100;
+
+export const benefitLabel = (rules) => `${Number(rules.discount_pct) || 0}% de descuento en su compra`;
 
 export const parseRules = (value) => {
   try { return { ...DEFAULT_RULES, ...JSON.parse(value || '{}') }; } catch { return DEFAULT_RULES; }

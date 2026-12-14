@@ -1,7 +1,7 @@
 import React from 'react';
 import moment from 'moment';
 import { useShopSetting } from '@/lib/useShopSetting';
-import { LOYALTY_KEY, LEVEL_POINTS, parseRules, computeLoyalty } from '@/lib/loyalty';
+import { LOYALTY_KEY, LEVEL_POINTS, parseRules, computeLoyalty, benefitLabel } from '@/lib/loyalty';
 import { formatEUR, formatUSD } from '@/lib/useExchangeRate';
 import { Stat } from '@/components/customers/CustomerHistoryTab';
 import { Progress } from '@/components/ui/progress';
@@ -32,6 +32,7 @@ export default function LoyaltyTab({ data }) {
           <span className="font-mono">{Math.max(base, Math.min(l.paidPoints, l.nextTarget))} / {l.nextTarget}</span>
         </div>
         <Progress value={Math.max(0, progress)} />
+        <p className="text-xs text-muted-foreground">Al llegar: {benefitLabel(rules)}</p>
       </div>
       {l.blockers.length > 0 && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2">
