@@ -1,8 +1,13 @@
 export const LOYALTY_KEY = 'loyalty_rules';
-export const DEFAULT_RULES = { points_per_eur: 1, min_visit_eur: 0, discount_pct: 10 };
+export const DEFAULT_RULES = { points_per_eur: 1, min_visit_eur: 0, discount_pct: 10, level3_discount_pct: 15 };
 export const LEVEL_POINTS = 100;
 
-export const benefitLabel = (rules) => `${Number(rules.discount_pct) || 0}% de descuento en su compra`;
+// Nivel 1: descuento · Nivel 2: helado pequeño gratis · Nivel 3 en adelante: descuento mayor
+export const benefitLabel = (rules, level = 1) => {
+  if (level === 2) return 'Helado pequeño de 1 sabor gratis (barquilla o tinita)';
+  const pct = level >= 3 ? rules.level3_discount_pct : rules.discount_pct;
+  return `${Number(pct) || 0}% de descuento en su compra`;
+};
 
 export const parseRules = (value) => {
   try { return { ...DEFAULT_RULES, ...JSON.parse(value || '{}') }; } catch { return DEFAULT_RULES; }

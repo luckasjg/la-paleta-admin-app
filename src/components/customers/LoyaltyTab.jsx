@@ -32,7 +32,7 @@ export default function LoyaltyTab({ data }) {
           <span className="font-mono">{Math.max(base, Math.min(l.paidPoints, l.nextTarget))} / {l.nextTarget}</span>
         </div>
         <Progress value={Math.max(0, progress)} />
-        <p className="text-xs text-muted-foreground">Al llegar: {benefitLabel(rules)}</p>
+        <p className="text-xs text-muted-foreground">Al llegar al nivel {l.unlockedLevels + 1}: {benefitLabel(rules, l.unlockedLevels + 1)}</p>
       </div>
       {l.blockers.length > 0 && (
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-2">

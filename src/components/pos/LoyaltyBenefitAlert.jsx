@@ -44,7 +44,7 @@ export default function LoyaltyBenefitAlert({ customer }) {
       <Gift className="h-8 w-8 text-amber-600 shrink-0" />
       <div className="flex-1 min-w-0">
         <p className="font-bold text-amber-900">¡{customer.full_name} tiene un beneficio de fidelidad!</p>
-        <p className="text-base font-semibold text-amber-900">Beneficio: {benefitLabel(rules)}</p>
+        <p className="text-base font-semibold text-amber-900">Nivel {redeemed + 1}: {benefitLabel(rules, redeemed + 1)}</p>
         <p className="text-sm text-amber-800">
           {available} beneficio(s) disponible(s) · {l.paidPoints} puntos pagados.
           {informed ? ' ✓ Cliente informado.' : ' Infórmale al cliente.'}
