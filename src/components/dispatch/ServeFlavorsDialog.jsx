@@ -7,7 +7,7 @@ import { toast } from 'sonner';
 import { traySurchargePerGram } from '@/lib/flavorSurcharge';
 import { getUnitFlavors } from '@/lib/unitFlavors';
 
-export default function ServeFlavorsDialog({ order, item, maxFlavors, trays, recipes = [], isPending, onConfirm, onClose }) {
+export default function ServeFlavorsDialog({ order, item, maxFlavors, trays, recipes = [], isPending, onConfirm, onClose, confirmLabel = 'Confirmar y despachar' }) {
   const availableTrays = (trays || []).filter(t => t.status === 'activa' && t.in_vitrine === true);
   const qty = item?.quantity || 1;
   const [unit, setUnit] = useState(0);
@@ -97,7 +97,7 @@ export default function ServeFlavorsDialog({ order, item, maxFlavors, trays, rec
             disabled={selected.length === 0 || isPending}
             onClick={() => (isLast ? confirm() : setUnit(u => u + 1))}
           >
-            {isPending ? 'Descontando...' : isLast ? 'Confirmar y despachar' : 'Siguiente unidad'}
+            {isPending ? 'Descontando...' : isLast ? confirmLabel : 'Siguiente unidad'}
           </Button>
         </DialogFooter>
       </DialogContent>

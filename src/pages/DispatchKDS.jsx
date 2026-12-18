@@ -9,11 +9,16 @@ import moment from 'moment';
 import DispatchOrderCard from '@/components/dispatch/DispatchOrderCard';
 import ServeFlavorsDialog from '@/components/dispatch/ServeFlavorsDialog';
 import ServeToppingsDialog from '@/components/dispatch/ServeToppingsDialog';
+import ServedOrdersPanel from '@/components/dispatch/ServedOrdersPanel';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { useRole } from '@/lib/useRole';
 
 export default function DispatchKDS() {
   const qc = useQueryClient();
   const [selection, setSelection] = useState(null); // { order, index }
   const [toppingSel, setToppingSel] = useState(null); // { order, index }
+  const [fixSel, setFixSel] = useState(null); // { order, index } ticket ya servido
+  const { isAdmin } = useRole();
 
   // Ventas pendientes de despacho de las últimas 24h, la más antigua primero (FIFO)
   const { data: orders = [], isLoading } = useQuery({
@@ -68,6 +73,24 @@ export default function DispatchKDS() {
     onError: (err) => toast.error('Error al despachar: ' + (err.response?.data?.error || err.message)),
   });
 
+  const fixItem = fixSel ? fixSel.order.items?.[fixSel.index] : null;
+  const fixProduct = fixItem ? products.find(p => p.id === fixItem.product_id) : null;
+  const fixMax = Math.max(1, fixProduct?.max_flavors || fixProduct?.flavor_count || 1, fixItem?.flavors?.length || 1);
+  const correct = useMutation({
+    mutationFn: (units) => base44.functions.invoke('correctDispatchedFlavors', {
+      sale_id: fixSel.order.id,
+      item_index: fixSel.index,
+      units,
+    }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['sales'] });
+      qc.invalidateQueries({ queryKey: ['trays'] });
+      toast.success('Sabores corregidos y gramos ajustados en las bandejas');
+      setFixSel(null);
+    },
+    onError: (err) => toast.error('Error al corregir: ' + (err.response?.data?.error || err.message)),
+  });
+
   const toppingItem = toppingSel ? toppingSel.order.items?.[toppingSel.index] : null;
   const completeToppings = useMutation({
     mutationFn: (choices) => base44.functions.invoke('completeSaleToppings', {
@@ -101,6 +124,17 @@ export default function DispatchKDS() {
         </div>
       </div>
 
+      <Tabs defaultValue="cola">
+      {isAdmin && (
+        <TabsList className="mb-3">
+          <TabsTrigger value="cola">En cola</TabsTrigger>
+          <TabsTrigger value="servidos">Servidos (corregir)</TabsTrigger>
+        </TabsList>
+      )}
+      <TabsContent value="servidos">
+        <ServedOrdersPanel onCorrect={(o, index) => setFixSel({ order: o, index })} />
+      </TabsContent>
+      <TabsContent value="cola">
       {isLoading ? (
         <p className="text-center py-12 text-muted-foreground">Cargando pedidos...</p>
       ) : orders.length === 0 ? (
@@ -116,6 +150,20 @@ export default function DispatchKDS() {
           ))}
         </div>
       )}
+      </TabsContent>
+      </Tabs>
+
+      <ServeFlavorsDialog
+        order={fixSel?.order}
+        item={fixItem}
+        maxFlavors={fixMax}
+        trays={trays}
+        recipes={recipes}
+        isPending={correct.isPending}
+        onConfirm={(ids) => correct.mutate(ids)}
+        onClose={() => setFixSel(null)}
+        confirmLabel="Guardar corrección"
+      />
 
       <ServeFlavorsDialog
         order={selection?.order}
