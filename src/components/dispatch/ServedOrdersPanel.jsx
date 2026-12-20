@@ -6,21 +6,29 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Pencil } from 'lucide-react';
 
-// Ventas de las últimas 24h con helado ya servido (solo admin)
+// Ventas con helado ya servido de la sesión de caja abierta (solo admin).
+// Los cierres anteriores no se pueden corregir: ya pudieron ser auditados.
 export default function ServedOrdersPanel({ onCorrect }) {
-  const { data: sales = [], isLoading } = useQuery({
-    queryKey: ['sales', 'served_recent'],
+  const { data, isLoading } = useQuery({
+    queryKey: ['sales', 'served_active_session'],
     queryFn: async () => {
+      const open = (await base44.entities.CashRegister.filter({ status: 'abierta' }))?.[0];
+      if (!open) return { session: null, sales: [] };
       const page = await base44.entities.Sale.filter(
-        { status: 'completed', sale_date: { $gte: moment().subtract(24, 'hours').toISOString() } },
-        { sort: '-sale_date', limit: 100 }
+        { status: 'completed', cash_register_id: open.id },
+        { sort: '-sale_date', limit: 200 }
       );
-      return page.items.filter(s => s.items?.some(i => !i.pending_dispatch && i.flavors?.length));
+      return {
+        session: open,
+        sales: page.items.filter(s => s.items?.some(i => !i.pending_dispatch && i.flavors?.length)),
+      };
     },
   });
 
+  const sales = data?.sales || [];
   if (isLoading) return <p className="text-center py-12 text-muted-foreground">Cargando tickets servidos...</p>;
-  if (!sales.length) return <p className="text-center py-12 text-muted-foreground">No hay tickets servidos en las últimas 24 horas.</p>;
+  if (!data?.session) return <p className="text-center py-12 text-muted-foreground">No hay una caja abierta. Solo se pueden corregir tickets del turno en curso.</p>;
+  if (!sales.length) return <p className="text-center py-12 text-muted-foreground">No hay tickets servidos en la sesión de caja actual.</p>;
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
