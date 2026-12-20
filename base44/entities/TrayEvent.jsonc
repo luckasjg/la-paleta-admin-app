@@ -10,7 +10,8 @@
         "transferencia",
         "incidente_perdida",
         "incidente_suspension",
-        "reprocesada_restaurada"
+        "reprocesada_restaurada",
+        "agotada"
       ]
     },
     "date": {

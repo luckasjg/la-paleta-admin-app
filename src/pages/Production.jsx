@@ -18,6 +18,7 @@ import PageHeader from '@/components/shared/PageHeader';
 import ResidualWatcher from '@/components/auditor/ResidualWatcher';
 import { toast } from 'sonner';
 import moment from 'moment';
+import { displayName } from '@/lib/displayName';
 import StockLocationSelector from '@/components/shared/StockLocationSelector';
 import SearchableCombobox from '@/components/shared/SearchableCombobox';
 import { getStockAt, buildStockDelta, LOCATION_LABEL } from '@/lib/stockHelpers';
@@ -145,11 +146,24 @@ export default function Production() {
 
   const exhaustTray = useMutation({
     mutationFn: async (tray) => {
+      const now = new Date().toISOString();
+      const me = await base44.auth.me().catch(() => null);
       await base44.entities.Tray.update(tray.id, {
         status: 'agotada',
         in_vitrine: false,
         remaining_grams: 0,
-        closed_at: new Date().toISOString(),
+        closed_at: now,
+      });
+      await base44.entities.TrayEvent.create({
+        type: 'agotada',
+        date: moment().format('YYYY-MM-DD'),
+        event_at: now,
+        tray_id: tray.id,
+        recipe_name: tray.recipe_name,
+        grams: tray.remaining_grams || 0,
+        remaining_before: tray.remaining_grams || 0,
+        remaining_after: 0,
+        operator: displayName(me),
       });
     },
     onSuccess: () => {

@@ -13,9 +13,11 @@ const MODE = {
   incidente_perdida: { label: 'Incidente · Pérdida total', cls: 'bg-red-100 text-red-700' },
   incidente_suspension: { label: 'Incidente · Suspendida', cls: 'bg-amber-100 text-amber-800' },
   reprocesada_restaurada: { label: 'Reprocesada y Restaurada', cls: 'bg-emerald-100 text-emerald-800' },
+  agotada: { label: 'Marcada como agotada', cls: 'bg-slate-200 text-slate-700' },
 };
 
 const NON_PRODUCTION_TYPES = new Set([
+  'agotada',
   'transferencia',
   'incidente_perdida',
   'incidente_suspension',
@@ -56,6 +58,8 @@ export default function SingleProductionCard({ item, audit }) {
             <span className="ml-1.5">· Costo perdido: {fmtUsd(financialLossUsd)}</span>
           )}
         </span>
+      ) : e.type === 'agotada' ? (
+        <span className="font-mono font-semibold whitespace-nowrap">Tenía {fmtG(e.remaining_before)} en sistema</span>
       ) : (
         <span className="font-mono font-semibold whitespace-nowrap">
           {e.type === 'reprocesada_restaurada' && (Number(e.grams) || 0) > 0 ? `+${fmtG(e.grams)}` : fmtG(e.grams)}

@@ -95,7 +95,7 @@ export default function HistoryAudit({ item, ctx }) {
     );
   }
   const e = item.event;
-  if (e.type === 'transferencia') return null;
+  if (e.type === 'transferencia' || e.type === 'agotada') return null;
 
   // Incidentes de helados ya fabricados: excluidos de la auditoría de insumos de producción.
   if (INCIDENT_TYPES.has(e.type)) {
