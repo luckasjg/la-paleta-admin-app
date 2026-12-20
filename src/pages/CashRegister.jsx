@@ -470,6 +470,7 @@ export default function CashRegister() {
                         >
                           <TableCell className={`text-sm ${isVoided ? 'line-through' : ''}`}>
                             {moment(s.sale_date).format('HH:mm')}
+                            {s.ticket_number != null && <span className="ml-1.5 font-mono text-xs text-muted-foreground">#{s.ticket_number}</span>}
                           </TableCell>
                           <TableCell className={`text-sm text-muted-foreground ${isVoided ? 'line-through' : ''}`}>
                             <div className="flex items-center gap-1.5">

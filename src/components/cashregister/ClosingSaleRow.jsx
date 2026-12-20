@@ -31,7 +31,10 @@ export default function ClosingSaleRow({ sale: s, labels = {}, activeMethod = 'a
         className="w-full flex flex-col gap-1.5 p-3 text-left hover:bg-secondary/40 transition-colors"
       >
         <div className="w-full flex items-center gap-3">
-          <span className="font-mono text-sm w-12 shrink-0">{moment(s.sale_date).format('HH:mm')}</span>
+          <span className="font-mono text-sm shrink-0 whitespace-nowrap">
+            {moment(s.sale_date).format('HH:mm')}
+            {s.ticket_number != null && <span className="ml-1.5 text-xs text-muted-foreground">#{s.ticket_number}</span>}
+          </span>
           <span className="flex-1 min-w-0 text-sm truncate">{s.customer_name || 'Sin cliente'}</span>
           {voided && <Badge variant="destructive" className="text-xs">Anulada</Badge>}
           {isCreditSale(s) && <Badge className="text-xs bg-yellow-100 text-yellow-700">Crédito</Badge>}
