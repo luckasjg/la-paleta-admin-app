@@ -14,10 +14,14 @@ export default function NewCustomerForm({ existing = [], onCreated, onCancel }) 
   const submit = async () => {
     setError('');
     const phone = form.phone.replace(/\D/g, '');
-    const dup = existing.find(c => (c.phone || '').replace(/\D/g, '') === phone);
-    if (dup) { onCreated(dup, false); return; }
+    const localDup = existing.find(c => (c.phone || '').replace(/\D/g, '') === phone);
+    if (localDup) { onCreated(localDup, false); return; }
     setSaving(true);
     try {
+      const [dup] = (await base44.entities.Customer.filter(
+        { phone: { $in: [...new Set([phone, form.phone.trim()])] } }, { limit: 1 }
+      )).items;
+      if (dup) { onCreated(dup, false); return; }
       const c = await base44.entities.Customer.create({
         full_name: form.full_name.trim(), phone: form.phone.trim(),
         address: form.address.trim(), is_registered: true, credit_limit: 0,

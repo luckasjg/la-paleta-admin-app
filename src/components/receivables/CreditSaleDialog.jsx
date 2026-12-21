@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import SearchableCombobox from '@/components/shared/SearchableCombobox';
 import { formatEUR, EUR_PER_USD } from '@/lib/useExchangeRate';
 import { getCustomerDebt } from '@/lib/receivables';
+import { useCustomerSearch } from '@/lib/useCustomerSearch';
 
 export default function CreditSaleDialog({ open, onOpenChange, totalUSD, onConfirm, isProcessing }) {
   const qc = useQueryClient();
@@ -16,14 +17,17 @@ export default function CreditSaleDialog({ open, onOpenChange, totalUSD, onConfi
   const [creating, setCreating] = useState(false);
   useEffect(() => { if (open) { setCustomerId(''); setCreating(false); } }, [open]);
 
-  const { data: customers = [] } = useQuery({
-    queryKey: ['credit_customers'],
-    enabled: open,
-    queryFn: async () => (await base44.entities.Customer.filter(
-      {}, { sort: 'full_name', limit: 1000 }
-    )).items,
-  });
-  const customer = customers.find(c => c.id === customerId);
+  const { search, setSearch, customers } = useCustomerSearch(open && !creating);
+  const [customer, setCustomer] = useState(null);
+  useEffect(() => { if (open) { setCustomer(null); setSearch(''); } }, [open]);
+  useEffect(() => {
+    if (!customerId) setCustomer(null);
+    else if (customer?.id !== customerId) {
+      const found = customers.find(c => c.id === customerId);
+      if (found) setCustomer(found);
+    }
+  }, [customerId, customers]);
+  const pickerCustomers = customer && !customers.some(c => c.id === customer.id) ? [customer, ...customers] : customers;
 
   const { data: debt = 0, isFetching } = useQuery({
     queryKey: ['customer_debt', customerId],
@@ -49,8 +53,9 @@ export default function CreditSaleDialog({ open, onOpenChange, totalUSD, onConfi
               existing={customers}
               onCancel={() => setCreating(false)}
               onCreated={async (c, isNew) => {
-                if (isNew) await qc.invalidateQueries({ queryKey: ['credit_customers'] });
+                if (isNew) await qc.invalidateQueries({ queryKey: ['customer_search'] });
                 else toast.info('Ya existía un cliente con ese teléfono; quedó seleccionado');
+                setCustomer(c);
                 setCustomerId(c.id);
                 setCreating(false);
               }}
@@ -61,10 +66,12 @@ export default function CreditSaleDialog({ open, onOpenChange, totalUSD, onConfi
                 <SearchableCombobox
                   value={customerId}
                   onChange={setCustomerId}
-                  options={customers.map(c => ({ value: c.id, label: c.full_name, sublabel: c.phone }))}
+                  options={pickerCustomers.map(c => ({ value: c.id, label: c.full_name, sublabel: c.phone }))}
+                  searchValue={search}
+                  onSearchChange={setSearch}
                   placeholder="Seleccionar cliente registrado"
-                  searchPlaceholder="Buscar cliente..."
-                  emptyText="Sin clientes registrados"
+                  searchPlaceholder="Buscar por nombre, teléfono o cédula..."
+                  emptyText="Sin coincidencias"
                 />
               </div>
               <Button variant="outline" className="shrink-0" onClick={() => setCreating(true)}><UserPlus className="h-4 w-4" /> Nuevo</Button>

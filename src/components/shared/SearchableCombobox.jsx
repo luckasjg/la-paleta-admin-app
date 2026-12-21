@@ -37,7 +37,10 @@ export default function SearchableCombobox({
   triggerClassName,
   disabled = false,
   keepOrder = false,
+  searchValue,
+  onSearchChange,
 }) {
+  const remoteSearch = !!onSearchChange;
   const [open, setOpen] = useState(false);
 
   const sortedOptions = useMemo(
@@ -86,8 +89,18 @@ export default function SearchableCombobox({
         className={cn('p-0 w-[--radix-popover-trigger-width] min-w-[240px]', className)}
         align="start"
       >
-        <Command className="overflow-hidden">
-          <CommandInput placeholder={searchPlaceholder} />
+        <Command
+          className="overflow-hidden"
+          shouldFilter={!remoteSearch}
+          filter={(itemValue, query) => {
+            const text = itemValue.toLowerCase();
+            return query.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().split(/\s+/).filter(Boolean).every(w => text.includes(w)) ? 1 : 0;
+          }}
+        >
+          <CommandInput
+            placeholder={searchPlaceholder}
+            {...(remoteSearch ? { value: searchValue, onValueChange: onSearchChange } : {})}
+          />
           <CommandList
             className="max-h-60 overflow-y-auto overscroll-contain touch-pan-y"
             onWheel={(e) => e.stopPropagation()}
@@ -98,7 +111,7 @@ export default function SearchableCombobox({
               {sortedOptions.map(opt => (
                 <CommandItem
                   key={opt.value}
-                  value={`${opt.label} ${opt.sublabel || ''} ${opt.value}`}
+                  value={`${opt.label} ${opt.sublabel || ''} ${opt.value}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '')}
                   onSelect={() => {
                     onChange(opt.value);
                     setOpen(false);

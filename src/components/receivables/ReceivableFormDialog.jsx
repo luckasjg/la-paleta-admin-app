@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { useQuery } from '@tanstack/react-query';
 import { base44 } from '@/api/base44Client';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -9,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import SearchableCombobox from '@/components/shared/SearchableCombobox';
 import { EUR_PER_USD } from '@/lib/useExchangeRate';
+import { useCustomerSearch } from '@/lib/useCustomerSearch';
 
 const empty = { customer_id: '', amount: '', balance: '', date: '', status: 'pendiente', notes: '', newName: '', newPhone: '' };
 
@@ -29,17 +29,25 @@ export default function ReceivableFormDialog({ open, onOpenChange, record, staff
     } : { ...empty, date: new Date().toISOString().slice(0, 10) });
   }, [open, record]);
 
-  const { data: customers = [] } = useQuery({
-    queryKey: ['customers_picker'], enabled: open,
-    queryFn: async () => (await base44.entities.Customer.filter({}, { sort: 'full_name', limit: 1000, fields: ['full_name', 'phone'] })).items,
-  });
+  const { search, setSearch, customers } = useCustomerSearch(open && !isNew);
+  const [picked, setPicked] = useState(null);
+  useEffect(() => {
+    if (!open) return;
+    setSearch('');
+    setPicked(record ? { id: record.customer_id, full_name: record.customer_name, phone: record.customer_phone } : null);
+  }, [open, record]);
+  const pickerCustomers = picked && !customers.some(c => c.id === picked.id) ? [picked, ...customers] : customers;
+  const pickCustomer = (id) => {
+    setPicked(pickerCustomers.find(c => c.id === id) || null);
+    setF(prev => ({ ...prev, customer_id: id }));
+  };
 
   const save = async () => {
     const amount = Number(f.amount), balance = f.balance === '' ? amount : Number(f.balance);
     if (!(amount > 0) || balance < 0 || balance > amount) return setError('Revisa el monto y el saldo');
     if (isNew ? !(f.newName.trim() && f.newPhone.trim()) : !f.customer_id) return setError('Selecciona o crea el cliente');
     setSaving(true);
-    let cust = customers.find(c => c.id === f.customer_id);
+    let cust = isNew ? null : await base44.entities.Customer.get(f.customer_id);
     if (isNew) cust = await base44.entities.Customer.create({ full_name: f.newName.trim(), phone: f.newPhone.trim(), is_registered: false });
     const toUsd = (v) => +(v / EUR_PER_USD).toFixed(2);
     const status = balance <= 0.005 ? 'saldada' : f.status;
@@ -70,8 +78,10 @@ export default function ReceivableFormDialog({ open, onOpenChange, record, staff
             {isNew ? (
               <div className="grid grid-cols-2 gap-2"><Input placeholder="Nombre" value={f.newName} onChange={set('newName')} /><Input placeholder="Teléfono" value={f.newPhone} onChange={set('newPhone')} /></div>
             ) : (
-              <SearchableCombobox value={f.customer_id} onChange={v => setF({ ...f, customer_id: v })} placeholder="Buscar cliente…"
-                options={customers.map(c => ({ value: c.id, label: c.full_name, sublabel: c.phone }))} />
+              <SearchableCombobox value={f.customer_id} onChange={pickCustomer} placeholder="Buscar cliente…"
+                searchValue={search} onSearchChange={setSearch}
+                searchPlaceholder="Buscar por nombre, teléfono o cédula..." emptyText="Sin coincidencias"
+                options={pickerCustomers.map(c => ({ value: c.id, label: c.full_name, sublabel: c.phone }))} />
             )}
           </div>
           <div className="grid grid-cols-2 gap-2">
