@@ -42,12 +42,11 @@ export default function CustomerIdentifyGate({ onDone: done, sessionId, bare = f
       if (!existing) {
         customer = await base44.entities.Customer.create({ ...data, is_registered: true, category: 'POS' });
       } else {
-        if (data.full_name !== existing.full_name) {
-          const { data: r } = await base44.functions.invoke('updateCustomerName', { customer_id: existing.id, full_name: data.full_name });
-          customer = { ...customer, full_name: r.full_name };
-        }
-        if (data.phone !== existing.phone || data.email !== (existing.email || '')) {
-          customer = await base44.entities.Customer.update(existing.id, { phone: data.phone, email: data.email });
+        if (data.full_name !== existing.full_name || data.phone !== existing.phone || data.email !== (existing.email || '')) {
+          const { data: r } = await base44.functions.invoke('updateCustomerName', {
+            customer_id: existing.id, full_name: data.full_name, phone: data.phone, email: data.email,
+          });
+          customer = { ...customer, ...r };
         }
       }
     } catch (e) {
