@@ -15,7 +15,7 @@ import LeaveConfirmDialog from '@/components/layout/LeaveConfirmDialog';
 
 // Cada item declara el módulo de permisos al que pertenece.
 const navItems = [
-{ label: 'Dashboard', icon: LayoutDashboard, path: '/', module: 'dashboard' },
+{ label: 'Dashboard', icon: LayoutDashboard, path: '/dashboard', module: 'dashboard' },
 { label: 'Punto de Venta', icon: ShoppingCart, path: '/pos', module: 'pos' },
 { label: 'Inventario', icon: Warehouse, path: '/inventario', module: 'inventario' },
 { label: 'Recetas', icon: BookOpen, path: '/recetas', module: 'recetas' },

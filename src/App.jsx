@@ -1,10 +1,11 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 
+import Landing from '@/pages/Landing.jsx';
 import Login from '@/pages/Login.jsx';
 import Register from '@/pages/Register.jsx';
 import ForgotPassword from '@/pages/ForgotPassword.jsx';
@@ -43,10 +44,22 @@ import MenuMovil from '@/pages/MenuMovil.jsx';
 import EventoRegistro from '@/pages/EventoRegistro.jsx';
 import DispatchKDS from '@/pages/DispatchKDS.jsx';
 
+const PUBLIC_INSTANT_PATHS = new Set([
+  '/',
+  '/menu-movil',
+  '/tv-menu',
+  '/tv/sabores',
+  '/tv/especiales',
+  '/tv/cafe-merengadas',
+  '/evento',
+]);
+
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings } = useAuth();
+  const location = useLocation();
+  const isInstantPublic = PUBLIC_INSTANT_PATHS.has(location.pathname);
 
-  if (isLoadingPublicSettings || isLoadingAuth) {
+  if (!isInstantPublic && (isLoadingPublicSettings || isLoadingAuth)) {
     return (
       <div className="fixed inset-0 flex items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
@@ -60,6 +73,7 @@ const AuthenticatedApp = () => {
   return (
     <Routes>
       {/* Vistas públicas — sin layout, sin sidebar, sin navbar */}
+      <Route path="/" element={<Landing />} />
       <Route path="/tv-menu" element={<DigitalMenuTV />} />
       <Route path="/tv/sabores" element={<TVSabores />} />
       <Route path="/tv/especiales" element={<TVEspeciales />} />
@@ -75,7 +89,7 @@ const AuthenticatedApp = () => {
 
       <Route element={<ProtectedRoute unauthenticatedElement={<Navigate to="/login" replace />} />}>
         <Route element={<AppLayout />}>
-          <Route path="/" element={<RequirePermission module="dashboard"><Dashboard /></RequirePermission>} />
+          <Route path="/dashboard" element={<RequirePermission module="dashboard"><Dashboard /></RequirePermission>} />
           <Route path="/pos" element={<RequirePermission module="pos"><POS /></RequirePermission>} />
           <Route path="/despacho" element={<RequirePermission module="despacho"><DispatchKDS /></RequirePermission>} />
           <Route path="/inventario" element={<RequirePermission module="inventario"><Inventory /></RequirePermission>} />
