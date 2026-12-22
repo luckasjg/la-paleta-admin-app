@@ -4,6 +4,7 @@ import {
   ArrowRight,
   Clock,
   Coffee,
+  GlassWater,
   IceCreamCone,
   Instagram,
   Lock,
@@ -12,7 +13,6 @@ import {
   Sparkles,
   UtensilsCrossed,
   Citrus,
-  Snowflake,
 } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
@@ -27,9 +27,9 @@ const PHONE_HREF = 'tel:+584244539183';
 
 const SPECIALTIES = [
   {
-    title: 'Gelatos Artesanales',
+    title: 'Gelato Artesanal',
     description:
-      'Preparados en pequeños lotes diarios con ingredientes seleccionados, textura sedosa y sabores clásicos, cremosos y de temporada.',
+      'Preparado en pequeños lotes diarios con ingredientes seleccionados, textura sedosa y sabores clásicos, cremosos y de temporada.',
     icon: IceCreamCone,
     accent: 'bg-[#772222]/10 text-[#772222]',
   },
@@ -41,16 +41,16 @@ const SPECIALTIES = [
     accent: 'bg-[#E58A2B]/15 text-[#B45E0C]',
   },
   {
-    title: 'Paletas de la Casa',
+    title: 'Merengadas y Frappuccinos',
     description:
-      'Recetas artesanales de fruta y crema hechas a mano, ideales para darte un gusto rápido o compartir en cualquier momento.',
-    icon: Snowflake,
+      'Bebidas frías cremosas preparadas al momento para acompañar tu gelato o refrescar la tarde.',
+    icon: GlassWater,
     accent: 'bg-[#2E6F5E]/10 text-[#265D4F]',
   },
   {
-    title: 'Café & Merengadas',
+    title: 'Café',
     description:
-      'Espresso recién molido, bebidas calientes y frías, y merengadas cremosas batidas al instante con nuestros gelatos.',
+      'Café recién preparado, espresso y bebidas calientes o frías para disfrutar en cualquier momento del día.',
     icon: Coffee,
     accent: 'bg-[#5C3A21]/10 text-[#5C3A21]',
   },
@@ -151,9 +151,9 @@ export default function Landing() {
               </h1>
 
               <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-[#F3E7DC] sm:text-lg">
-                Gelatería y cafetería artesanal en Valles de Camoruco. Cada día preparamos gelatos
-                cremosos, sorbetes de fruta natural, paletas artesanales y café recién molido para
-                disfrutar en nuestra tienda o pedir desde el móvil.
+                Gelato artesanal y café recién preparado en Valles de Camoruco. Cada día elaboramos
+                gelatos cremosos, sorbetes de fruta natural, merengadas y café para retirar en
+                tienda o pedir desde el móvil.
               </p>
 
               <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
@@ -197,8 +197,8 @@ export default function Landing() {
               Nuestras especialidades
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#625249] sm:text-base">
-              Combinamos la tradición de la gelatería artesanal con una barra de café pensada para
-              acompañar tus tardes y noches en Valencia.
+              Gelatos artesanales, sorbetes, merengadas y café recién preparado para disfrutar tus
+              tardes y noches en Valencia.
             </p>
           </div>
 
