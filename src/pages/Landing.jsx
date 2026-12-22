@@ -1,5 +1,5 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Clock,
@@ -14,7 +14,16 @@ import {
   UtensilsCrossed,
   Citrus,
 } from 'lucide-react';
-import { useAuth } from '@/lib/AuthContext';
+
+const INTERNAL_HOME_PATH = '/dashboard';
+
+function isStandalonePwa() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    window.navigator?.standalone === true
+  );
+}
 
 const BRAND_LOGO =
   'https://media.base44.com/images/public/69e078117e2725c0776d724e/649909b33_logoPaletaMesadetrabajo8-111.png';
@@ -57,8 +66,18 @@ const SPECIALTIES = [
 ];
 
 export default function Landing() {
-  const { isAuthenticated } = useAuth();
-  const staffHref = isAuthenticated ? '/dashboard' : '/login?returnTo=%2Fdashboard';
+  const navigate = useNavigate();
+  const standalone = isStandalonePwa();
+
+  useEffect(() => {
+    if (standalone) {
+      navigate(INTERNAL_HOME_PATH, { replace: true });
+    }
+  }, [standalone, navigate]);
+
+  if (standalone) return null;
+
+  const staffHref = INTERNAL_HOME_PATH;
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF6F1] text-[#241A16] selection:bg-[#772222]/15 selection:text-[#772222]">
