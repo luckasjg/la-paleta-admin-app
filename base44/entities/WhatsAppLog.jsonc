@@ -31,10 +31,12 @@
       "type": "string",
       "enum": [
         "sent",
+        "delivered",
+        "read",
         "failed",
         "skipped"
       ],
-      "description": "Resultado del intento de env\u00edo"
+      "description": "Estado del mensaje (progresi\u00f3n sent -> delivered -> read, failed o skipped)"
     },
     "provider_message_id": {
       "type": "string",
@@ -43,6 +45,21 @@
     "error_message": {
       "type": "string",
       "description": "Detalle del error o motivo por el cual se omiti\u00f3"
+    },
+    "delivered_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora en que Meta confirm\u00f3 entrega (delivered)"
+    },
+    "read_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Fecha y hora en que Meta confirm\u00f3 lectura (read)"
+    },
+    "status_updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "\u00daltima actualizaci\u00f3n de estado recibida por webhook"
     }
   },
   "required": [
