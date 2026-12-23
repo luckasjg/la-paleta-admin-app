@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { formatCouponExpiryCaracas } from '../../shared/couponExpiration.ts';
 
 export default async function(req) {
   try {
@@ -15,6 +16,7 @@ export default async function(req) {
     const email = (customer?.email || '').trim();
     if (!email) return Response.json({ sent: false, reason: 'no_email' });
 
+    const expiresDate = formatCouponExpiryCaracas(coupon.expires_at);
     const res = await base44.asServiceRole.integrations.Core.SendEmail({
       to: email,
       template_name: 'CouponAssigned',
@@ -23,7 +25,8 @@ export default async function(req) {
         title: coupon.title || '',
         benefit: coupon.benefit || '',
         description: coupon.description || '',
-        expires_text: coupon.expires_at ? `Válido hasta el ${coupon.expires_at}` : '',
+        expires_date: expiresDate,
+        expires_text: expiresDate ? `Válido hasta el ${expiresDate}` : '',
       },
     }).catch((e) => ({ success: false, message: e.message }));
     if (res?.success === false) return Response.json({ sent: false, reason: res.reason || 'error', message: res.message });

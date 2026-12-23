@@ -31,7 +31,7 @@
     },
     "expires_at": {
       "type": "string",
-      "format": "date"
+      "description": "Fecha/hora de vencimiento ISO en America/Caracas (YYYY-MM-DDT23:59:59-04:00; compatible con formato legado YYYY-MM-DD o vac\u00edo sin vencimiento)"
     },
     "redeemed_at": {
       "type": "string",

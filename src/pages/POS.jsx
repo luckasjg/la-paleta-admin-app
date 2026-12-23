@@ -31,6 +31,7 @@ import CustomerIdentifyGate from '@/components/pos/CustomerIdentifyGate';
 import SaleCustomerBar from '@/components/pos/SaleCustomerBar';
 import { touchRecentCustomer } from '@/lib/recentCustomers';
 import LoyaltyBenefitAlert from '@/components/pos/LoyaltyBenefitAlert';
+import CustomerCouponsAlert from '@/components/pos/CustomerCouponsAlert';
 import PrintRelayBadge from '@/components/pos/PrintRelayBadge';
 import PremiumChargesPanel from '@/components/pos/PremiumChargesPanel';
 import { printComanda, usePrintRelay } from '@/lib/printRelay';
@@ -928,6 +929,7 @@ export default function POS() {
     <PremiumChargesPanel session={activeSession} wallets={wallets} eurVes={eurVes} />
     <SaleCustomerBar saleCustomer={saleCustomer} setSaleCustomer={setSaleCustomer} sessionId={activeSession?.id} />
     {saleCustomer && !saleCustomer.none && <LoyaltyBenefitAlert key={saleCustomer.id} customer={saleCustomer} />}
+    {saleCustomer && !saleCustomer.none && <CustomerCouponsAlert key={`coupons-${saleCustomer.id}`} customer={saleCustomer} />}
     <div className="flex flex-col md:flex-row gap-3 lg:gap-4 h-[calc(100vh-8rem)] mt-3">
       {/* Product Grid */}
       <div className="flex-1 flex flex-col min-h-0">

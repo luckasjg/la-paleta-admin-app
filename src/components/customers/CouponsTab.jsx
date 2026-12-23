@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import CouponItem from './CouponItem';
 import { toast } from '@/components/ui/use-toast';
 import CouponFormDialog from './CouponFormDialog';
+import { formatCouponExpiryCaracas } from '@/lib/couponExpiration';
 
 export default function CouponsTab({ customer }) {
   const qc = useQueryClient();
@@ -17,7 +18,10 @@ export default function CouponsTab({ customer }) {
     queryKey: key,
     queryFn: () => base44.entities.CustomerCoupon.filter({ customer_id: customer.id }, '-created_date', 100),
   });
-  const refresh = () => qc.invalidateQueries({ queryKey: key });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: key });
+    qc.invalidateQueries({ queryKey: ['pos_customer_coupons', customer.id] });
+  };
   const who = user?.full_name || user?.email;
   const E = base44.entities.CustomerCoupon;
 
@@ -27,6 +31,7 @@ export default function CouponsTab({ customer }) {
       const created = await E.create({ ...data, customer_id: customer.id, customer_name: customer.full_name, status: 'activo' });
       refresh();
       if (customer?.whatsapp_opt_in !== false && customer?.phone) {
+        const expiresAt = created.expires_at ?? data.expires_at ?? null;
         base44.functions.invoke('sendWhatsAppNotification', {
           customer_id: customer.id,
           template_type: 'coupon_assigned',
@@ -36,7 +41,8 @@ export default function CouponsTab({ customer }) {
             title: created.title || data.title,
             benefit: created.benefit || data.benefit,
             description: created.description || data.description,
-            expires_at: created.expires_at || data.expires_at,
+            expires_at: expiresAt,
+            expires_at_formatted: formatCouponExpiryCaracas(expiresAt),
           },
         }).catch((e) => console.error('Error enviando WhatsApp de cupón:', e));
       }

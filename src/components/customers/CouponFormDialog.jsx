@@ -4,21 +4,48 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import {
+  getDefaultCouponExpiryDateInput,
+  toCaracasDateInput,
+  toCaracasEndOfDayIso,
+} from '@/lib/couponExpiration';
 
-const EMPTY = { title: 'Cupón de bienvenida', benefit: '', description: '', expires_at: '' };
+const buildEmpty = () => ({
+  title: 'Cupón de bienvenida',
+  benefit: '',
+  description: '',
+  expires_at: getDefaultCouponExpiryDateInput(),
+});
 
 export default function CouponFormDialog({ open, onOpenChange, coupon, onSave }) {
-  const [form, setForm] = useState(EMPTY);
+  const [form, setForm] = useState(buildEmpty);
   const [saving, setSaving] = useState(false);
+
   useEffect(() => {
-    if (open) setForm(coupon ? { title: coupon.title || '', benefit: coupon.benefit || '', description: coupon.description || '', expires_at: coupon.expires_at || '' } : EMPTY);
+    if (!open) return;
+    if (coupon) {
+      setForm({
+        title: coupon.title || '',
+        benefit: coupon.benefit || '',
+        description: coupon.description || '',
+        expires_at: toCaracasDateInput(coupon.expires_at),
+      });
+    } else {
+      setForm(buildEmpty());
+    }
   }, [open, coupon]);
+
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
   const valid = form.title.trim() && form.benefit.trim();
 
   const submit = async () => {
     setSaving(true);
-    await onSave({ title: form.title.trim(), benefit: form.benefit.trim(), description: form.description.trim(), expires_at: form.expires_at || null });
+    await onSave({
+      title: form.title.trim(),
+      benefit: form.benefit.trim(),
+      description: form.description.trim(),
+      expires_at: toCaracasEndOfDayIso(form.expires_at),
+    });
     setSaving(false);
     onOpenChange(false);
   };
@@ -31,7 +58,13 @@ export default function CouponFormDialog({ open, onOpenChange, coupon, onSave })
           <div><Label>Nombre</Label><Input value={form.title} onChange={set('title')} /></div>
           <div><Label>Beneficio *</Label><Input value={form.benefit} onChange={set('benefit')} placeholder="Ej. 1 helado pequeño gratis, 10% de descuento…" /></div>
           <div><Label>Condiciones / cómo usarlo</Label><Textarea value={form.description} onChange={set('description')} placeholder="Ej. Válido en tienda, una sola vez" /></div>
-          <div><Label>Vence</Label><Input type="date" value={form.expires_at} onChange={set('expires_at')} /></div>
+          <div className="space-y-1">
+            <Label>Vence (editable; 1 mes por defecto)</Label>
+            <Input type="date" value={form.expires_at} onChange={set('expires_at')} />
+            <p className="text-[11px] text-muted-foreground">
+              Vigencia hasta las 11:59 p. m. (hora Venezuela) del día elegido. Déjalo vacío si no vence.
+            </p>
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>

@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { formatCouponExpiryCaracas } from '../../shared/couponExpiration.ts';
 
 const VALID_TEMPLATES = ['points_update', 'coupon_assigned', 'promo_campaign'];
 const LEVEL_POINTS = 100;
@@ -134,14 +135,15 @@ async function buildMessage(
   if (templateType === 'coupon_assigned') {
     let coupon = data;
     const couponId = data.coupon_id;
-    if (couponId && (!data.title || !data.benefit)) {
+    if (couponId && (!data.title || !data.benefit || data.expires_at === undefined)) {
       const fetched = await db.CustomerCoupon.get(couponId).catch(() => null);
       if (fetched) coupon = { ...fetched, ...data };
     }
     const title = String(coupon.title || 'Cupón especial').trim();
     const benefit = String(coupon.benefit || '').trim();
     const desc = String(coupon.description || '').trim();
-    const expires = coupon.expires_at ? `\nVálido hasta: ${coupon.expires_at}` : '';
+    const expiresFormatted = formatCouponExpiryCaracas(coupon.expires_at) || String(coupon.expires_at_formatted || '').trim();
+    const expires = expiresFormatted ? `\nVálido hasta: ${expiresFormatted}` : '';
     const lines = [
       `¡Hola ${firstName}! Tienes un nuevo cupón en La Paleta 🎁`,
       benefit ? `*${title}*: ${benefit}` : `*${title}*`,
