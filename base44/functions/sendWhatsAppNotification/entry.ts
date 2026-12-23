@@ -1,20 +1,28 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.54';
+import { secrets } from 'base44:runtime';
 import { formatCouponExpiryCaracas } from '../../shared/couponExpiration.ts';
 
 const VALID_TEMPLATES = ['points_update', 'coupon_assigned', 'promo_campaign'];
 const LEVEL_POINTS = 100;
 
 function readEnv(key: string): string {
+  let val = '';
   try {
-    if (typeof Deno !== 'undefined' && Deno.env?.get) {
-      const val = (Deno.env.get(key) || '').trim();
-      if (!val || val.toUpperCase() === 'PENDIENTE') return '';
-      return val;
-    }
+    val = (secrets.get(key) || '').trim();
   } catch {
-    // ignore
+    // respaldo a Deno.env
   }
-  return '';
+  if (!val) {
+    try {
+      if (typeof Deno !== 'undefined' && Deno.env?.get) {
+        val = (Deno.env.get(key) || '').trim();
+      }
+    } catch {
+      // ignore
+    }
+  }
+  if (!val || val.toUpperCase() === 'PENDIENTE') return '';
+  return val;
 }
 
 /**
@@ -226,7 +234,7 @@ async function sendViaProvider(
   // 2) Meta WhatsApp Cloud API (WHATSAPP_PHONE_ID + WHATSAPP_TOKEN)
   if (phoneId && waToken) {
     try {
-      const url = `https://graph.facebook.com/v21.0/${encodeURIComponent(phoneId)}/messages`;
+      const url = `https://graph.facebook.com/v27.0/${encodeURIComponent(phoneId)}/messages`;
       const res = await fetch(url, {
         method: 'POST',
         headers: {
@@ -244,9 +252,18 @@ async function sendViaProvider(
 
       const parsed: any = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const errCode = parsed?.error?.code;
-        const errMsg = parsed?.error?.message || `HTTP ${res.status}`;
-        const invalidNumber = errCode === 131026 || /not\s+a\s+valid\s+whatsapp/i.test(errMsg);
+        const metaErr = parsed?.error || {};
+        const errCode = metaErr.code;
+        const errSubcode = metaErr.error_subcode;
+        const fbtraceId = metaErr.fbtrace_id;
+        const baseMsg = metaErr.message || `HTTP ${res.status}`;
+        const metaParts = [
+          errCode != null ? `code=${errCode}` : '',
+          errSubcode != null ? `subcode=${errSubcode}` : '',
+          fbtraceId ? `fbtrace_id=${fbtraceId}` : '',
+        ].filter(Boolean);
+        const errMsg = metaParts.length ? `[${metaParts.join(' ')}] ${baseMsg}` : String(baseMsg);
+        const invalidNumber = errCode === 131026 || /not\s+a\s+valid\s+whatsapp/i.test(String(baseMsg));
         return { status: 'failed', errorMessage: String(errMsg).slice(0, 500), invalidNumber };
       }
 
