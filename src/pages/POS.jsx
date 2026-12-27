@@ -8,10 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ShoppingCart, Plus, Minus, Trash2, Gift, AlertTriangle, Coffee, GlassWater, Printer, Pause, BaggageClaim, HandCoins } from 'lucide-react';
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
 import { toast } from 'sonner';
 import moment from 'moment';
 import { useExchangeRate, formatUSD, formatVES, formatEUR, EUR_PER_USD } from '@/lib/useExchangeRate';
@@ -49,6 +45,8 @@ import {
   toppingsExtraTotal, allowedToppings, deductToppings,
 } from '@/lib/toppings';
 import { applyPromotions, promosTouchingCart } from '@/lib/promotions';
+import { applyLoyaltyBenefit } from '@/lib/loyaltyBenefit';
+import ResumeConfirmDialog from '@/components/pos/ResumeConfirmDialog';
 import { usePosDraft, clearPosDraft } from '@/lib/usePosDraft';
 import { useHeldOrders } from '@/lib/useHeldOrders';
 import HoldOrderDialog from '@/components/pos/HoldOrderDialog';
@@ -83,6 +81,7 @@ export default function POS() {
   const [toppingTarget, setToppingTarget] = useState(null);
   // Promociones quitadas manualmente en esta venta
   const [disabledPromos, setDisabledPromos] = useState([]);
+  const [loyaltyBenefit, setLoyaltyBenefit] = useState(null);
   const [payDialog, setPayDialog] = useState(false);
   // Pestañas del POS: cobro de ventas y cola de devoluciones por pago móvil.
   const [posTab, setPosTab] = useState('vender');
@@ -572,7 +571,9 @@ export default function POS() {
 
   // Promociones: se evalúan sobre el precio ya ajustado por el bono del colaborador.
   const promo = applyPromotions(applyStaffBonus(cart, bonusStaff, bonusBalance), promotions, disabledPromos);
-  const pricedCart = promo.items;
+  const loyalty = applyLoyaltyBenefit(promo.items, loyaltyBenefit);
+  const pricedCart = loyalty.items;
+  useEffect(() => { setLoyaltyBenefit(null); }, [saleCustomer?.id]);
   const removedPromos = promosTouchingCart(cart, promotions).filter(p => disabledPromos.includes(p.id));
   const total = +pricedCart.reduce((sum, i) => sum + i.subtotal, 0).toFixed(2);
   // Orden totalmente gratuita (todos los ítems marcados como cortesía)
@@ -766,8 +767,10 @@ export default function POS() {
           subtotal_eur: +((i.subtotal || 0) * EUR_PER_USD).toFixed(2),
         })),
         total,
-        discount_amount: promo.discount,
-        applied_promotions: promo.applied,
+        discount_amount: +(promo.discount + loyalty.discount).toFixed(2),
+        applied_promotions: loyalty.discount > 0
+          ? [...promo.applied, { promotion_id: 'loyalty', name: `Fidelidad Nivel ${loyaltyBenefit.level}`, amount: loyalty.discount }]
+          : promo.applied,
         total_eur: +(total * EUR_PER_USD).toFixed(2),
         exchange_rate,
         exchange_rate_eur_ves: exchange_rate,
@@ -784,6 +787,15 @@ export default function POS() {
       });
 
       if (bonusStaff) await recordStaffBonusConsumption(bonusStaff, pricedCart, sale);
+
+      // Canje de fidelidad: solo se registra si el beneficio quedó aplicado en la venta
+      if (loyaltyBenefit && loyalty.discount > 0 && saleCustomer && !saleCustomer.none) {
+        await base44.entities.LoyaltyRedemption.create({
+          customer_id: saleCustomer.id, customer_name: saleCustomer.full_name, level: loyaltyBenefit.level,
+          redeemed_at: new Date().toISOString(), staff_name: activeSession.staff_name || '', cash_register_id: activeSession.id,
+        });
+        qc.invalidateQueries({ queryKey: ['loyalty_redemptions', saleCustomer.id] });
+      }
 
       // Venta a crédito: genera la cuenta por cobrar del cliente
       if (credit) {
@@ -928,7 +940,14 @@ export default function POS() {
     <PosTabs value={posTab} onChange={setPosTab} pendingRefunds={pendingRefundsCount} />
     <PremiumChargesPanel session={activeSession} wallets={wallets} eurVes={eurVes} />
     <SaleCustomerBar saleCustomer={saleCustomer} setSaleCustomer={setSaleCustomer} sessionId={activeSession?.id} />
-    {saleCustomer && !saleCustomer.none && <LoyaltyBenefitAlert key={saleCustomer.id} customer={saleCustomer} />}
+    {saleCustomer && !saleCustomer.none && <LoyaltyBenefitAlert
+      key={saleCustomer.id}
+      customer={saleCustomer}
+      applied={!!loyaltyBenefit}
+      missingProduct={loyalty.missing}
+      onApply={setLoyaltyBenefit}
+      onRemove={() => setLoyaltyBenefit(null)}
+    />}
     {saleCustomer && !saleCustomer.none && <CustomerCouponsAlert key={`coupons-${saleCustomer.id}`} customer={saleCustomer} />}
     <div className="flex flex-col md:flex-row gap-3 lg:gap-4 h-[calc(100vh-8rem)] mt-3">
       {/* Product Grid */}
@@ -1321,24 +1340,12 @@ export default function POS() {
         onResume={requestResume}
         onDiscard={(o) => { discard(o.id); toast.success(`Turno #${o.turn} descartado`); }}
       />
-      <AlertDialog open={!!pendingResume} onOpenChange={() => setPendingResume(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>¿Reemplazar la orden actual?</AlertDialogTitle>
-            <AlertDialogDescription>
-              El carrito actual tiene {cart.length} ítem(s) sin cobrar. Si reanudas el
-              turno #{pendingResume?.turn}, la orden en curso se descartará. Puedes
-              dejarla en espera primero.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={() => applyResume(pendingResume)}>
-              Reanudar de todos modos
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ResumeConfirmDialog
+        pending={pendingResume}
+        cartCount={cart.length}
+        onCancel={() => setPendingResume(null)}
+        onConfirm={applyResume}
+      />
 
       {/* Comanda oculta — sólo visible al imprimir */}
       <OrderTicket cart={cart} staffName={activeSession.staff_name} shift={activeSession.shift} />
