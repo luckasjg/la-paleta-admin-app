@@ -3,7 +3,7 @@ import moment from 'moment';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Clock } from 'lucide-react';
+import { Clock, ArchiveX } from 'lucide-react';
 import ItemTags from './ItemTags';
 import { getUnitFlavors, unitNames } from '@/lib/unitFlavors';
 import { getUnitToppings, hasToppings, pendingIn, toppingNames } from '@/lib/toppings';
@@ -28,7 +28,13 @@ function ToppingLines({ item }) {
   );
 }
 
-export default function DispatchOrderCard({ order, onServe, onToppings }) {
+export default function DispatchOrderCard({
+  order,
+  onServe,
+  onToppings,
+  canCloseWithoutDeduction = false,
+  onCloseStale,
+}) {
   const waitTime = moment().diff(moment(order.sale_date), 'minutes');
   return (
     <Card className="border-2 border-primary/20 shadow-sm flex flex-col">
@@ -91,6 +97,20 @@ export default function DispatchOrderCard({ order, onServe, onToppings }) {
             </div>
           );
         })}
+        {canCloseWithoutDeduction && onCloseStale && (
+          <div className="pt-2 mt-2 border-t border-dashed border-border flex justify-end">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-8 text-xs text-muted-foreground hover:text-amber-800 hover:bg-amber-50"
+              onClick={() => onCloseStale(order)}
+            >
+              <ArchiveX className="h-3.5 w-3.5 mr-1.5" />
+              Cerrar sin descontar
+            </Button>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

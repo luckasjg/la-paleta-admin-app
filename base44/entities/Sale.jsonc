@@ -489,6 +489,19 @@
       "format": "date-time",
       "description": "Momento en que Despacho complet\u00f3 la orden (solo ventas con despacho diferido)"
     },
+    "closed_without_deduction": {
+      "type": "boolean",
+      "default": false,
+      "description": "true si el ticket atrasado fue cerrado por un admin sin descontar inventario ni crear recargos"
+    },
+    "closed_without_deduction_by": {
+      "type": "string",
+      "description": "Nombre o correo del administrador que cerr\u00f3 el ticket sin descontar"
+    },
+    "closed_without_deduction_reason": {
+      "type": "string",
+      "description": "Motivo registrado al cerrar el ticket sin descontar"
+    },
     "ticket_number": {
       "type": "number",
       "description": "Correlativo de la venta dentro del turno (sesi\u00f3n de caja)"

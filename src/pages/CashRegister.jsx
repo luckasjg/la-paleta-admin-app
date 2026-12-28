@@ -33,6 +33,7 @@ import WalletResetPreview from '@/components/cashregister/WalletResetPreview';
 import { getActiveSession, clearActiveSession } from '@/lib/cashSession';
 import { getPendingAuditRegisters } from '@/lib/pendingAudits';
 import PendingAuditsBanner from '@/components/cashregister/PendingAuditsBanner';
+import PendingDispatchWarning, { usePendingDispatchForRegister } from '@/components/cashregister/PendingDispatchWarning';
 import RefundsSessionCard from '@/components/cashregister/RefundsSessionCard';
 import AbonosSessionCard from '@/components/cashregister/AbonosSessionCard';
 import { isCreditSale, creditSummary } from '@/lib/creditSales';
@@ -49,6 +50,7 @@ import { printWithName } from '@/lib/reportFileName';
 export default function CashRegister() {
   const { isAdmin } = useRole();
   const [closeDialog, setCloseDialog] = useState(false);
+  const [confirmPendingDispatch, setConfirmPendingDispatch] = useState(false);
   const [staffChangeOpen, setStaffChangeOpen] = useState(false);
   const [fundOpen, setFundOpen] = useState(false);
   const [declaredCash, setDeclaredCash] = useState(0);
@@ -218,6 +220,13 @@ export default function CashRegister() {
     () => getPendingAuditRegisters(registers, audits),
     [registers, audits]
   );
+
+  // Tickets de la caja actual aún pendientes de despacho (alerta preventiva al cerrar caja)
+  const pendingDispatchSales = usePendingDispatchForRegister({
+    cashRegisterId: openRegister?.id,
+    fallbackSales: openSales,
+    enabled: closeDialog,
+  });
 
   const sessionAbonos = useMemo(
     () => (openRegister ? getAbonosForRegister(openRegister, abonos, registers) : []),
@@ -630,12 +639,24 @@ export default function CashRegister() {
         />
       )}
 
-      <Dialog open={closeDialog} onOpenChange={setCloseDialog}>
+      <Dialog
+        open={closeDialog}
+        onOpenChange={(v) => {
+          setCloseDialog(v);
+          if (!v) setConfirmPendingDispatch(false);
+        }}
+      >
         <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Arqueo y Cierre de Caja</DialogTitle>
           </DialogHeader>
           <div className="grid gap-4 py-2">
+            <PendingDispatchWarning
+              pendingSales={pendingDispatchSales}
+              confirmed={confirmPendingDispatch}
+              onConfirmedChange={setConfirmPendingDispatch}
+              actionLabel="cerrar la caja"
+            />
             <Card className="p-4 bg-secondary/50">
               <div className="grid grid-cols-2 gap-3 text-sm">
                 <div><span className="text-muted-foreground">Ventas:</span> <span className="font-semibold">${todayTotal.toFixed(2)}</span></div>
@@ -694,7 +715,10 @@ export default function CashRegister() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setCloseDialog(false)}>Cancelar</Button>
-            <Button onClick={() => closeMut.mutate()} disabled={closeMut.isPending}>
+            <Button
+              onClick={() => closeMut.mutate()}
+              disabled={closeMut.isPending || (pendingDispatchSales.length > 0 && !confirmPendingDispatch)}
+            >
               {closeMut.isPending ? 'Cerrando...' : 'Cerrar Caja'}
             </Button>
           </DialogFooter>

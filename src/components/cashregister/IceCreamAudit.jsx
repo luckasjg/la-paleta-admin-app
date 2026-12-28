@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 import moment from 'moment';
 import { formatVET } from '@/lib/vetTime';
 import { displayName } from '@/lib/displayName';
+import PendingDispatchWarning, { usePendingDispatchForRegister } from '@/components/cashregister/PendingDispatchWarning';
 
 // Cost per gram of a recipe = (sum of ingredient_qty * supply.cost_per_unit) / yield_amount
 const computeRecipeCostPerGram = (recipe, supplies) => {
@@ -54,6 +55,13 @@ export default function IceCreamAudit({ activeTrays = [], todaySales = [], shift
 
   // Physical weight inputs keyed by tray_id
   const [physicalWeights, setPhysicalWeights] = useState({});
+  const [confirmPendingDispatch, setConfirmPendingDispatch] = useState(false);
+
+  const pendingDispatchSales = usePendingDispatchForRegister({
+    cashRegisterId,
+    fallbackSales: todaySales,
+    enabled: true,
+  });
 
   const setWeight = (trayId, value) => {
     setPhysicalWeights(prev => ({ ...prev, [trayId]: value }));
@@ -199,7 +207,13 @@ export default function IceCreamAudit({ activeTrays = [], todaySales = [], shift
             )}
             <Button
               size="sm"
-              disabled={!allFilled || saveAudit.isPending || saveAudit.isSuccess || loadingExisting}
+              disabled={
+                !allFilled ||
+                saveAudit.isPending ||
+                saveAudit.isSuccess ||
+                loadingExisting ||
+                (pendingDispatchSales.length > 0 && !confirmPendingDispatch)
+              }
               onClick={() => saveAudit.mutate()}
             >
               <ClipboardCheck className="h-4 w-4 mr-1.5" />
@@ -209,6 +223,16 @@ export default function IceCreamAudit({ activeTrays = [], todaySales = [], shift
         </div>
       </CardHeader>
       <CardContent className="p-0">
+        {pendingDispatchSales.length > 0 && (
+          <div className="px-4 pb-3">
+            <PendingDispatchWarning
+              pendingSales={pendingDispatchSales}
+              confirmed={confirmPendingDispatch}
+              onConfirmedChange={setConfirmPendingDispatch}
+              actionLabel="registrar la auditoría"
+            />
+          </div>
+        )}
         <div className="overflow-x-auto">
           <Table>
             <TableHeader>
